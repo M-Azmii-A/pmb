@@ -1,0 +1,403 @@
+import {
+  LayoutDashboard,
+  UserRound,
+  FileCheck2,
+  Wallet,
+  GitCommitHorizontal,
+  IdCard,
+  Megaphone,
+  RotateCcw,
+  HeartPulse,
+  Users,
+  Sliders,
+  Layers,
+  LogOut,
+  X,
+  Home,
+  CreditCard,
+  FileText,
+} from 'lucide-react';
+import {
+  AdmissionMetrics,
+  AdminTabId,
+  SiteConfig,
+  TabId,
+  UserRole,
+} from '../types/pmb';
+import { useLanguage } from '../i18n/LanguageContext';
+
+interface SidebarProps {
+  activeRole: UserRole;
+  activeTab: TabId;
+  activeAdminTab: AdminTabId;
+  verificationFocus?: 'all' | 'docs' | 'payments';
+  onSelectTab: (tab: TabId) => void;
+  onSelectAdminTab: (
+    tab: AdminTabId,
+    focus?: 'all' | 'docs' | 'payments'
+  ) => void;
+  siteConfig: SiteConfig;
+  metrics?: AdmissionMetrics;
+  totalApplicants: number;
+  pendingDocsCount?: number;
+  pendingBillsCount?: number;
+  isOpen: boolean;
+  onClose: () => void;
+  onLogout: () => void;
+  onRequestReset?: () => void;
+}
+
+const STUDENT_NAV_ICONS: {
+  id: TabId;
+  icon: typeof LayoutDashboard;
+}[] = [
+  { id: 'dashboard', icon: LayoutDashboard },
+  { id: 'datadiri', icon: UserRound },
+  { id: 'dokumen', icon: FileCheck2 },
+  { id: 'keuangan', icon: Wallet },
+  { id: 'progres', icon: GitCommitHorizontal },
+  { id: 'cetakkartu', icon: IdCard },
+  { id: 'pengumuman', icon: Megaphone },
+];
+
+export function Sidebar({
+  activeRole,
+  activeTab,
+  activeAdminTab,
+  verificationFocus = 'all',
+  onSelectTab,
+  onSelectAdminTab,
+  siteConfig,
+  metrics,
+  totalApplicants,
+  pendingDocsCount = 0,
+  pendingBillsCount = 0,
+  isOpen,
+  onClose,
+  onLogout,
+  onRequestReset,
+}: SidebarProps) {
+  const { t } = useLanguage();
+  const isAdmin = activeRole === 'admin';
+
+  const adminSections: {
+    heading: string;
+    items: {
+      id: string;
+      tab: AdminTabId;
+      focus?: 'all' | 'docs' | 'payments';
+      label: string;
+      icon: typeof Users;
+      badge?: number;
+      activeMatch: boolean;
+    }[];
+  }[] = [
+    {
+      heading: t.sidebar.adminSections.registration,
+      items: [
+        {
+          id: 'nav-applicants',
+          tab: 'applicants',
+          label: t.sidebar.adminNav.applicants,
+          icon: Users,
+          badge: totalApplicants,
+          activeMatch: activeAdminTab === 'applicants',
+        },
+        {
+          id: 'nav-docs',
+          tab: 'verification',
+          focus: 'docs',
+          label: t.sidebar.adminNav.docs,
+          icon: FileText,
+          badge: pendingDocsCount,
+          activeMatch:
+            activeAdminTab === 'verification' && verificationFocus !== 'payments',
+        },
+        {
+          id: 'nav-payments',
+          tab: 'verification',
+          focus: 'payments',
+          label: t.sidebar.adminNav.payments,
+          icon: CreditCard,
+          badge: pendingBillsCount,
+          activeMatch:
+            activeAdminTab === 'verification' && verificationFocus === 'payments',
+        },
+      ],
+    },
+    {
+      heading: t.sidebar.adminSections.masterAndSystem,
+      items: [
+        {
+          id: 'nav-master',
+          tab: 'master',
+          label: t.sidebar.adminNav.master,
+          icon: Layers,
+          activeMatch: activeAdminTab === 'master',
+        },
+        {
+          id: 'nav-announcements',
+          tab: 'announcements',
+          label: t.sidebar.adminNav.announcements,
+          icon: Megaphone,
+          activeMatch: activeAdminTab === 'announcements',
+        },
+        {
+          id: 'nav-settings',
+          tab: 'settings',
+          label: t.sidebar.adminNav.settings,
+          icon: Sliders,
+          activeMatch: activeAdminTab === 'settings',
+        },
+      ],
+    },
+  ];
+
+  return (
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/50 z-40 lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`no-print fixed top-0 bottom-0 left-0 z-50 w-[280px] flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        } ${
+          isAdmin
+            ? 'bg-white text-slate-800 border-r border-slate-200'
+            : 'bg-slate-900 text-slate-100 border-r border-slate-800'
+        }`}
+      >
+        {/* Brand Header */}
+        <div
+          className={`px-5 py-5 flex items-center justify-between gap-3 ${
+            isAdmin ? 'border-b border-slate-100' : 'border-b border-slate-800'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 ${
+                isAdmin ? 'bg-blue-600' : 'bg-teal-600'
+              }`}
+            >
+              <HeartPulse className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div
+                className={`font-display font-bold text-[15px] tracking-tight truncate ${
+                  isAdmin ? 'text-slate-900' : 'text-white'
+                }`}
+              >
+                {siteConfig.institutionShortName}
+              </div>
+              <div
+                className={`text-[11px] truncate ${
+                  isAdmin ? 'text-slate-500' : 'text-slate-400'
+                }`}
+              >
+                {isAdmin
+                  ? siteConfig.institutionFullName
+                  : t.sidebar.studentPortalSubtitle}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className={`lg:hidden p-1.5 rounded-md ${
+              isAdmin
+                ? 'text-slate-400 hover:text-slate-800 hover:bg-slate-100'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+            aria-label={t.sidebar.closeMenuAria}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Navigation */}
+        {!isAdmin && metrics ? (
+          <nav
+            className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+            aria-label={t.sidebar.studentMenuAria}
+          >
+            {STUDENT_NAV_ICONS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              let metaText = '';
+              if (item.id === 'datadiri') {
+                metaText = `${metrics.dataPct}%`;
+              } else if (item.id === 'dokumen') {
+                metaText = `${metrics.uploadedDocs}/${metrics.totalDocs}`;
+              } else if (item.id === 'keuangan') {
+                metaText = `${metrics.paidRequiredBillsCount}/${metrics.requiredBillsCount}`;
+              } else if (item.id === 'progres') {
+                metaText = `${metrics.currentStep}/5`;
+              } else if (item.id === 'pengumuman') {
+                metaText = `${siteConfig.announcements.length}`;
+              }
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTab(item.id);
+                    onClose();
+                  }}
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
+                    isActive
+                      ? 'bg-teal-600 text-white'
+                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="whitespace-nowrap truncate">
+                      {t.sidebar.studentNav[item.id]}
+                    </span>
+                  </span>
+                  {metaText && (
+                    <span
+                      className={`font-mono text-xs tabular-nums shrink-0 ${
+                        isActive ? 'text-teal-100' : 'text-slate-400'
+                      }`}
+                    >
+                      {metaText}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
+          <nav
+            className="flex-1 px-3.5 py-4 space-y-5 overflow-y-auto"
+            aria-label={t.sidebar.adminMenuAria}
+          >
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('home', 'all');
+                  onClose();
+                }}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  activeAdminTab === 'home'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t.sidebar.adminHome}</span>
+              </button>
+            </div>
+
+            {adminSections.map((section) => (
+              <div key={section.heading} className="space-y-1.5">
+                <div className="px-3 text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
+                  {section.heading}
+                </div>
+                <div className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectAdminTab(item.tab, item.focus ?? 'all');
+                          onClose();
+                        }}
+                        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+                          item.activeMatch
+                            ? 'bg-blue-50 text-blue-700 font-semibold'
+                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              item.activeMatch ? 'text-blue-600' : 'text-slate-400'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+
+                        {typeof item.badge === 'number' && item.badge > 0 && (
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0">
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        )}
+
+        {/* Footer */}
+        {isAdmin ? (
+          <div className="p-4 border-t border-slate-100 space-y-2.5 bg-gradient-to-b from-white to-teal-50/50">
+            <div className="rounded-xl bg-teal-50/70 border border-teal-100 px-3.5 py-3 text-center">
+              <p className="text-[11px] italic font-medium text-teal-900 leading-relaxed">
+                {t.sidebar.adminQuote}
+              </p>
+            </div>
+
+            <div
+              className={`grid gap-2 ${onRequestReset ? 'grid-cols-2' : 'grid-cols-1'}`}
+            >
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{t.sidebar.logoutShort}</span>
+              </button>
+              {onRequestReset && (
+                <button
+                  type="button"
+                  onClick={onRequestReset}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t.common.reset}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 border-t border-slate-800 space-y-2.5">
+            <div className="text-xs text-slate-400 space-y-1 pb-1">
+              <div>
+                {t.sidebar.secretariatPrefix} {siteConfig.institutionShortName}
+              </div>
+              <div className="text-slate-200 font-medium tabular-nums">
+                WhatsApp: {siteConfig.whatsappContact}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="whitespace-nowrap">{t.sidebar.logoutFull}</span>
+            </button>
+          </div>
+        )}
+      </aside>
+    </>
+  );
+}

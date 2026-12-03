@@ -1,0 +1,8 @@
+{
+  "name": "Portal PMB Nusantara",
+  "description": "Portal Pendaftaran Mahasiswa Baru mencakup Dashboard, Progres Pendaftaran, Kelengkapan Dokumen, dan Data Diri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
