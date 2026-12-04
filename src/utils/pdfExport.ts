@@ -15,6 +15,7 @@ import {
   getApplicantPhotoUrl,
   getFileSelectionLabel,
   getGraduationLabel,
+  getOfflineCbtLabel,
 } from './metrics.ts';
 
 export function resolvePdfLanguage(lang: Language = 'id'): 'id' | 'en' {
@@ -62,7 +63,8 @@ export function getPdfCopy(lang: Language = 'id') {
       statusUnpaid: 'Unpaid',
       aspectFileSel: 'Document Screening Result',
       fileSelDefaultMeta: 'Admissions Committee Review',
-      aspectTestEligibility: 'Entrance Test Eligibility & Final Decision',
+      aspectTestEligibility: 'Offline CBT & Final Admission Decision',
+      aspectOfflineCbt: 'Offline CBT Examination (On Campus)',
       testQualified: 'Qualified for Test',
       testNotQualified: 'Not Qualified for Test',
       testWaiting: 'Awaiting Committee Decision',
@@ -160,7 +162,8 @@ export function getPdfCopy(lang: Language = 'id') {
     statusUnpaid: 'Belum Lunas',
     aspectFileSel: 'Kelulusan Seleksi Berkas',
     fileSelDefaultMeta: 'Evaluasi Panitia PMB',
-    aspectTestEligibility: 'Kelayakan Mengikuti Tes & Kelulusan Akhir',
+    aspectTestEligibility: 'Kelayakan Tes & Kelulusan Akhir',
+    aspectOfflineCbt: 'Tes CBT Offline (Di Kampus)',
     testQualified: 'Lolos untuk Mengikuti Tes',
     testNotQualified: 'Tidak Lolos untuk Mengikuti Tes',
     testWaiting: 'Menunggu Penetapan Panitia',
@@ -232,21 +235,43 @@ function formatPdfTimestamp(pdfLang: 'id' | 'en'): string {
   return `${datePart}, ${timePart}`;
 }
 
-function drawInstitutionHeader(doc: jsPDF, title: string, subtitle: string) {
+function drawInstitutionHeader(
+  doc: jsPDF,
+  title: string,
+  subtitle: string,
+  logoDataUrl?: string
+) {
   const pageWidth = doc.internal.pageSize.getWidth();
 
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 30, 'F');
 
+  let textStartX = 14;
+  if (logoDataUrl && logoDataUrl.startsWith('data:image/')) {
+    try {
+      const imgFormat = logoDataUrl.startsWith('data:image/png')
+        ? 'PNG'
+        : logoDataUrl.startsWith('data:image/webp')
+          ? 'WEBP'
+          : 'JPEG';
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(14, 5, 20, 20, 2, 2, 'F');
+      doc.addImage(logoDataUrl, imgFormat, 15, 6, 18, 18);
+      textStartX = 39;
+    } catch {
+      textStartX = 14;
+    }
+  }
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text(title.toUpperCase(), 14, 13);
+  doc.text(title.toUpperCase(), textStartX, 13);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
-  doc.text(subtitle, 14, 21);
+  doc.text(subtitle, textStartX, 21);
 
   doc.setTextColor(15, 23, 42);
 }
@@ -255,7 +280,8 @@ export function downloadApplicantCardPdf(
   applicant: ApplicantRecord,
   siteConfig: SiteConfig,
   photoDataUrl?: string,
-  lang: Language = 'id'
+  lang: Language = 'id',
+  logoDataUrl?: string
 ): void {
   const copy = getPdfCopy(lang);
   const { pdfLang } = copy;
@@ -272,7 +298,8 @@ export function downloadApplicantCardPdf(
   drawInstitutionHeader(
     doc,
     siteConfig.institutionFullName,
-    copy.cardSubtitle(siteConfig.academicYear)
+    copy.cardSubtitle(siteConfig.academicYear),
+    logoDataUrl
   );
 
   doc.setFont('helvetica', 'bold');
@@ -443,6 +470,11 @@ export function downloadApplicantCardPdf(
         getFileSelectionLabel(applicant.fileSelectionStatus, pdfLang),
       ],
       [
+        copy.aspectOfflineCbt,
+        siteConfig.examDate,
+        getOfflineCbtLabel(applicant.offlineCbtStatus, pdfLang),
+      ],
+      [
         copy.aspectTestEligibility,
         applicant.fileSelectionStatus === 'lulus_berkas'
           ? copy.testQualified
@@ -484,7 +516,8 @@ export function downloadAdminApplicantsReportPdf(
   applicants: ApplicantRecord[],
   filterLabel: string,
   siteConfig: SiteConfig,
-  lang: Language = 'id'
+  lang: Language = 'id',
+  logoDataUrl?: string
 ): void {
   const copy = getPdfCopy(lang);
   const { pdfLang } = copy;
@@ -493,7 +526,8 @@ export function downloadAdminApplicantsReportPdf(
   drawInstitutionHeader(
     doc,
     siteConfig.institutionFullName,
-    copy.reportSubtitle(siteConfig.academicYear)
+    copy.reportSubtitle(siteConfig.academicYear),
+    logoDataUrl
   );
 
   const lulusCount = applicants.filter((a) => a.graduationStatus === 'lulus').length;
@@ -561,7 +595,8 @@ export function downloadAdminApplicantsReportPdf(
 export function downloadAdminSingleApplicantPdf(
   applicant: ApplicantRecord,
   siteConfig: SiteConfig,
-  lang: Language = 'id'
+  lang: Language = 'id',
+  logoDataUrl?: string
 ): void {
   const copy = getPdfCopy(lang);
   const { pdfLang } = copy;
@@ -577,7 +612,8 @@ export function downloadAdminSingleApplicantPdf(
   drawInstitutionHeader(
     doc,
     siteConfig.institutionFullName,
-    copy.singleSubtitle(siteConfig.institutionShortName)
+    copy.singleSubtitle(siteConfig.institutionShortName),
+    logoDataUrl
   );
 
   doc.setFont('helvetica', 'bold');

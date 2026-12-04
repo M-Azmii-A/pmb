@@ -12,6 +12,7 @@ import {
   MoreHorizontal,
   GraduationCap,
   ShieldCheck,
+  Mail,
 } from 'lucide-react';
 import { AdminTabId, ApplicantRecord, SiteConfig } from '../types/pmb';
 import {
@@ -26,6 +27,12 @@ import {
   translateTrack,
 } from '../i18n/domainLabels';
 import { StatusLabel } from './StatusLabel';
+import {
+  MotionButtonCard,
+  MotionCard,
+  MotionSection,
+  WordRevealHeading,
+} from './motion/MotionPrimitives';
 
 interface AdminHomeViewProps {
   applicants: ApplicantRecord[];
@@ -34,12 +41,14 @@ interface AdminHomeViewProps {
     tab: AdminTabId,
     options?: { verificationFocus?: 'all' | 'docs' | 'payments'; applicantId?: string }
   ) => void;
+  onOpenEmailNudgeModal?: () => void;
 }
 
 export function AdminHomeView({
   applicants,
   siteConfig,
   onNavigateAdmin,
+  onOpenEmailNudgeModal,
 }: AdminHomeViewProps) {
   const { lang, t } = useLanguage();
 
@@ -100,9 +109,9 @@ export function AdminHomeView({
       label: t.adminHome.quickMenus.applicants,
       icon: Users,
       cardClass:
-        'bg-sky-50/70 border-sky-200/80 hover:border-sky-300 hover:bg-sky-50 text-sky-950',
+        'bg-sky-50/70 dark:bg-sky-950/30 border-sky-200/80 dark:border-sky-900/60 hover:border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-sky-950 dark:text-sky-100',
       iconBgClass: 'bg-blue-600 text-white',
-      arrowClass: 'text-blue-600',
+      arrowClass: 'text-blue-600 dark:text-blue-400',
       onClick: () => onNavigateAdmin('applicants'),
     },
     {
@@ -110,9 +119,9 @@ export function AdminHomeView({
       label: t.adminHome.quickMenus.docs,
       icon: FileCheck2,
       cardClass:
-        'bg-emerald-50/70 border-emerald-200/80 hover:border-emerald-300 hover:bg-emerald-50 text-emerald-950',
+        'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/60 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100',
       iconBgClass: 'bg-emerald-600 text-white',
-      arrowClass: 'text-emerald-600',
+      arrowClass: 'text-emerald-600 dark:text-emerald-400',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'docs' }),
     },
@@ -121,20 +130,44 @@ export function AdminHomeView({
       label: t.adminHome.quickMenus.payments,
       icon: CreditCard,
       cardClass:
-        'bg-violet-50/70 border-violet-200/80 hover:border-violet-300 hover:bg-violet-50 text-violet-950',
+        'bg-violet-50/70 dark:bg-violet-950/30 border-violet-200/80 dark:border-violet-900/60 hover:border-violet-300 hover:bg-violet-50 dark:hover:bg-violet-950/50 text-violet-950 dark:text-violet-100',
       iconBgClass: 'bg-violet-600 text-white',
-      arrowClass: 'text-violet-600',
+      arrowClass: 'text-violet-600 dark:text-violet-400',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'payments' }),
     },
+    {
+      id: 'menu-graduation',
+      label: t.adminHome.quickMenus.graduation,
+      icon: GraduationCap,
+      cardClass:
+        'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-900/60 hover:border-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-950 dark:text-teal-100',
+      iconBgClass: 'bg-teal-600 text-white',
+      arrowClass: 'text-teal-600 dark:text-teal-400',
+      onClick: () => onNavigateAdmin('graduation'),
+    },
+    ...(onOpenEmailNudgeModal
+      ? [
+          {
+            id: 'menu-nudge',
+            label: t.adminHome.quickMenus.nudgeEmail,
+            icon: Mail,
+            cardClass:
+              'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/60 hover:border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-950 dark:text-rose-100',
+            iconBgClass: 'bg-rose-600 text-white',
+            arrowClass: 'text-rose-600 dark:text-rose-400',
+            onClick: onOpenEmailNudgeModal,
+          },
+        ]
+      : []),
     {
       id: 'menu-announcements',
       label: t.adminHome.quickMenus.announcements,
       icon: Megaphone,
       cardClass:
-        'bg-amber-50/70 border-amber-200/80 hover:border-amber-300 hover:bg-amber-50 text-amber-950',
+        'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-900/60 hover:border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-amber-950 dark:text-amber-100',
       iconBgClass: 'bg-amber-500 text-white',
-      arrowClass: 'text-amber-600',
+      arrowClass: 'text-amber-600 dark:text-amber-400',
       onClick: () => onNavigateAdmin('announcements'),
     },
     {
@@ -142,9 +175,9 @@ export function AdminHomeView({
       label: t.adminHome.quickMenus.master,
       icon: Settings,
       cardClass:
-        'bg-cyan-50/70 border-cyan-200/80 hover:border-cyan-300 hover:bg-cyan-50 text-cyan-950',
+        'bg-cyan-50/70 dark:bg-cyan-950/30 border-cyan-200/80 dark:border-cyan-900/60 hover:border-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-950/50 text-cyan-950 dark:text-cyan-100',
       iconBgClass: 'bg-sky-600 text-white',
-      arrowClass: 'text-sky-600',
+      arrowClass: 'text-sky-600 dark:text-sky-400',
       onClick: () => onNavigateAdmin('master'),
     },
   ];
@@ -165,8 +198,8 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.docsSub,
       count: pendingDocsCount,
       icon: FileCheck2,
-      iconClass: 'bg-rose-50 text-rose-600',
-      pillClass: 'bg-rose-100 text-rose-700',
+      iconClass: 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400',
+      pillClass: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'docs' }),
     },
@@ -176,8 +209,8 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.billsSub,
       count: pendingBillsCount,
       icon: CreditCard,
-      iconClass: 'bg-violet-50 text-violet-600',
-      pillClass: 'bg-violet-100 text-violet-700',
+      iconClass: 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400',
+      pillClass: 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'payments' }),
     },
@@ -187,8 +220,8 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.fileSelSub,
       count: waitingFileSelectionCount,
       icon: ShieldCheck,
-      iconClass: 'bg-teal-50 text-teal-600',
-      pillClass: 'bg-teal-100 text-teal-700',
+      iconClass: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
+      pillClass: 'bg-teal-100 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'docs' }),
     },
@@ -198,8 +231,8 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.prodiSub,
       count: missingProdiCount,
       icon: GraduationCap,
-      iconClass: 'bg-amber-50 text-amber-600',
-      pillClass: 'bg-amber-100 text-amber-800',
+      iconClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400',
+      pillClass: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
       onClick: () => onNavigateAdmin('applicants'),
     },
     {
@@ -208,9 +241,9 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.gradSub,
       count: waitingGraduationDecisionCount,
       icon: ShieldCheck,
-      iconClass: 'bg-sky-50 text-sky-600',
-      pillClass: 'bg-sky-100 text-sky-700',
-      onClick: () => onNavigateAdmin('applicants'),
+      iconClass: 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400',
+      pillClass: 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300',
+      onClick: () => onNavigateAdmin('graduation'),
     },
   ];
 
@@ -250,22 +283,27 @@ export function AdminHomeView({
   return (
     <div className="space-y-6">
       {/* Row 1: Campus Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-r from-white via-sky-50/70 to-teal-50/90 shadow-xs">
+      <MotionSection
+        index={0}
+        className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-r from-white via-sky-50/70 to-teal-50/90 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 shadow-xs"
+      >
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-6 py-6 sm:px-8 sm:py-7">
           <div className="max-w-xl space-y-2.5">
-            <div className="text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">
+            <div className="text-[11px] font-bold tracking-[0.14em] text-slate-500 dark:text-slate-400 uppercase">
               {t.adminHome.bannerEyebrow}
             </div>
-            <h2 className="font-display text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight leading-tight">
-              {siteConfig.institutionFullName}
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <WordRevealHeading
+              as="h2"
+              text={siteConfig.institutionFullName}
+              className="font-display text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight leading-tight"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {translateSiteConfigText('heroTagline', siteConfig.heroTagline, lang)}
             </p>
             <div className="pt-1">
               <div className="w-10 h-1 rounded-full bg-teal-600" />
             </div>
-            <p className="text-xs italic text-slate-500 pt-0.5">
+            <p className="text-xs italic text-slate-500 dark:text-slate-400 pt-0.5">
               &ldquo;{translateSiteConfigText('heroQuote', siteConfig.heroQuote, lang)}&rdquo;
             </p>
           </div>
@@ -321,103 +359,118 @@ export function AdminHomeView({
             </svg>
           </div>
         </div>
-      </section>
+      </MotionSection>
 
       {/* Row 2: 5 KPI Cards */}
       <section
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
         aria-label={t.adminHome.statsAria}
       >
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+        <MotionCard
+          index={0}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
+        >
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t.adminHome.kpiTotalTitle}
               </div>
-              <div className="font-display text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                 {totalCount}
               </div>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
             {t.adminHome.kpiTotalSub}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+        <MotionCard
+          index={1}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
+        >
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <Clock3 className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t.adminHome.kpiPendingTitle}
               </div>
-              <div className="font-display text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                 {totalPendingReview}
               </div>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 tabular-nums">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
             {t.adminHome.kpiPendingSub(pendingDocsCount, pendingBillsCount)}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+        <MotionCard
+          index={2}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
+        >
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
               <AlertCircle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t.adminHome.kpiIncompleteTitle}
               </div>
-              <div className="font-display text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                 {incompleteCount}
               </div>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
             {t.adminHome.kpiIncompleteSub}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+        <MotionCard
+          index={3}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
+        >
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t.adminHome.kpiVerifiedTitle}
               </div>
-              <div className="font-display text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                 {verifiedOrLulusCount}
               </div>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
             {t.adminHome.kpiVerifiedSub}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2.5">
+        <MotionCard
+          index={4}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2.5"
+        >
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
               <CalendarDays className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="min-w-0 space-y-1">
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t.adminHome.kpiPeriodTitle}
               </div>
               <span
                 className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide ${
                   isRegistrationOpen
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-red-100 text-red-800'
+                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300'
                 }`}
               >
                 {isRegistrationOpen
@@ -427,77 +480,88 @@ export function AdminHomeView({
             </div>
           </div>
           <div className="space-y-1">
-            <div className="text-[11px] font-semibold text-slate-700 tabular-nums">
+            <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
               {t.adminHome.kpiPeriodDeadlinePrefix} {siteConfig.deadlineDate}
             </div>
             <button
               type="button"
               onClick={() => onNavigateAdmin('settings')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
             >
               <span>{t.adminHome.viewDetailBtn}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
-        </div>
+        </MotionCard>
       </section>
 
       {/* Row 3: Quick Menu */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <MotionSection
+        index={1}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+      >
         <div>
-          <h3 className="font-display text-sm font-bold text-slate-900">
-            {t.adminHome.quickMenuTitle}
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <WordRevealHeading
+            as="h3"
+            text={t.adminHome.quickMenuTitle}
+            className="font-display text-sm font-bold text-slate-900 dark:text-white"
+          />
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {t.adminHome.quickMenuSub(siteConfig.institutionShortName)}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {quickMenuCards.map((card) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+          {quickMenuCards.map((card, idx) => {
             const Icon = card.icon;
             return (
-              <button
+              <MotionButtonCard
                 key={card.id}
+                index={idx}
                 type="button"
                 onClick={card.onClick}
-                className={`group flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border text-left transition-colors ${card.cardClass}`}
+                className={`group flex items-center justify-between gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-colors ${card.cardClass}`}
               >
-                <span className="flex items-center gap-3 min-w-0">
+                <span className="flex items-center gap-2.5 min-w-0">
                   <span
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${card.iconBgClass}`}
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${card.iconBgClass}`}
                   >
                     <Icon className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="text-xs font-bold leading-snug">{card.label}</span>
                 </span>
                 <ArrowRight
-                  className={`w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${card.arrowClass}`}
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${card.arrowClass}`}
                   aria-hidden="true"
                 />
-              </button>
+              </MotionButtonCard>
             );
           })}
         </div>
-      </section>
+      </MotionSection>
 
       {/* Row 4: Latest Applicants + Action Items */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Left: Latest Applicants */}
-        <section className="xl:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <MotionSection
+          index={2}
+          className="xl:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.adminHome.latestTitle}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.adminHome.latestTitle}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.adminHome.latestSub}
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigateAdmin('applicants')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 whitespace-nowrap"
             >
               <span>{t.adminHome.viewAllBtn}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -507,7 +571,7 @@ export function AdminHomeView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-5 whitespace-nowrap">{t.adminHome.table.regNum}</th>
                   <th className="py-3 px-3 whitespace-nowrap">{t.adminHome.table.fullName}</th>
                   <th className="py-3 px-3 whitespace-nowrap">{t.adminHome.table.prodi}</th>
@@ -517,26 +581,26 @@ export function AdminHomeView({
                   <th className="py-3 px-5 whitespace-nowrap text-right">{t.adminHome.table.action}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                 {latestApplicants.map((app) => {
                   const status = getApplicantStatusBadge(app);
                   return (
                     <tr
                       key={app.id}
-                      className="hover:bg-slate-50/70 transition-colors"
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                     >
-                      <td className="py-3.5 px-5 font-mono text-[11px] tabular-nums text-slate-700 whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono text-[11px] tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
                         {app.registrationNumber}
                       </td>
-                      <td className="py-3.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                      <td className="py-3.5 px-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                         {app.student.fullName || '-'}
                       </td>
-                      <td className="py-3.5 px-3 text-slate-700 whitespace-nowrap">
+                      <td className="py-3.5 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
                         {app.student.prodi
                           ? translateProdi(app.student.prodi, lang)
                           : t.common.notSelected}
                       </td>
-                      <td className="py-3.5 px-3 text-slate-600 whitespace-nowrap">
+                      <td className="py-3.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {app.student.track
                           ? translateTrack(app.student.track, lang)
                           : '-'}
@@ -551,7 +615,7 @@ export function AdminHomeView({
                           }
                         />
                       </td>
-                      <td className="py-3.5 px-3 text-slate-500 tabular-nums whitespace-nowrap">
+                      <td className="py-3.5 px-3 text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {app.registeredAt}
                       </td>
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
@@ -560,7 +624,7 @@ export function AdminHomeView({
                           onClick={() =>
                             onNavigateAdmin('applicants', { applicantId: app.id })
                           }
-                          className="inline-flex items-center justify-center w-8 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600"
+                          className="inline-flex items-center justify-center w-8 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                           aria-label={t.adminHome.table.manageAria(app.student.fullName)}
                           title={t.adminHome.table.manageTitle}
                         >
@@ -573,23 +637,28 @@ export function AdminHomeView({
               </tbody>
             </table>
           </div>
-        </section>
+        </MotionSection>
 
         {/* Right: Action Items */}
-        <section className="xl:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <MotionSection
+          index={3}
+          className="xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.adminHome.actionItemsTitle}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.adminHome.actionItemsTitle}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.adminHome.actionItemsSub}
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigateAdmin('verification')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 whitespace-nowrap"
             >
               <span>{t.adminHome.viewAllBtn}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -597,14 +666,15 @@ export function AdminHomeView({
           </div>
 
           <div className="p-3 space-y-2">
-            {actionItems.map((item) => {
+            {actionItems.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <button
+                <MotionButtonCard
                   key={item.id}
+                  index={idx}
                   type="button"
                   onClick={item.onClick}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-100 text-left transition-colors"
+                  className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 text-left transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
@@ -613,10 +683,10 @@ export function AdminHomeView({
                       <Icon className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {item.subtitle}
                       </div>
                     </div>
@@ -626,11 +696,11 @@ export function AdminHomeView({
                   >
                     {item.count}
                   </span>
-                </button>
+                </MotionButtonCard>
               );
             })}
           </div>
-        </section>
+        </MotionSection>
       </div>
     </div>
   );

@@ -251,6 +251,55 @@ const SITE_CONFIG_DEFAULTS = {
     en: 'Healthcare education today, for dedicated community service tomorrow.',
     zh: '今日悉心培育健康专才，明日真诚服务社会民生。',
   },
+  loginFlowTitle: {
+    id: 'Alur Pendaftaran Calon Mahasiswa',
+    en: 'New Student Admission Steps',
+    zh: '新生报名与选拔流程',
+  },
+  loginScheduleTitle: {
+    id: 'Jadwal Penting Gelombang 1',
+    en: 'Batch 1 Key Dates',
+    zh: '第一批招生重要日程',
+  },
+  loginDeadlineLabel: {
+    id: 'Batas Berkas & Pembayaran',
+    en: 'Documents & Payment Deadline',
+    zh: '材料上传与缴费截止',
+  },
+  loginExamLabel: {
+    id: 'Ujian CBT (Offline) & Tes Kesehatan',
+    en: 'Offline CBT Exam & Health Screening',
+    zh: '线下机考 (CBT) 与健康体检',
+  },
+  loginAnnouncementLabel: {
+    id: 'Pengumuman Kelulusan',
+    en: 'Final Admission Results',
+    zh: '最终录取结果公布',
+  },
+};
+
+const DEFAULT_FLOW_STEPS_TRANS = {
+  id: [
+    'Buat akun atau aktivasi akun dengan Nomor Pendaftaran',
+    'Isi formulir data diri, pilih prodi & unggah berkas',
+    'Lakukan pembayaran & tunggu verifikasi panitia',
+    'Lulus Seleksi Berkas · Cetak Kartu Peserta',
+    'Ikuti Tes CBT (Offline) di kampus & pantau kelulusan akhir',
+  ],
+  en: [
+    'Create an account or activate using your Registration Number',
+    'Complete biodata, select a study program & upload documents',
+    'Pay required fees & await committee verification',
+    'Pass Document Screening · Print Participant Card',
+    'Attend Offline CBT on campus & track final admission results',
+  ],
+  zh: [
+    '注册新账号或使用报名编号激活已有账号',
+    '填写个人资料、选择专业并上传申请材料',
+    '缴纳相关费用并等待招生委员会审核',
+    '材料初审通过 · 打印正式准考证',
+    '到校参加线下机考 (CBT) 并查看最终录取结果',
+  ],
 };
 
 export function translateProdi(value: string, lang: Language): string {
@@ -332,4 +381,20 @@ export function translateSiteConfigText(
     return def[lang];
   }
   return currentValue;
+}
+
+export function translateLoginFlowSteps(
+  steps: string[] | undefined,
+  lang: Language
+): string[] {
+  const source =
+    Array.isArray(steps) && steps.length > 0 ? steps : DEFAULT_FLOW_STEPS_TRANS.id;
+  if (lang === 'id') return source;
+  return source.map((step, idx) => {
+    const defId = DEFAULT_FLOW_STEPS_TRANS.id[idx];
+    if (defId && step.trim() === defId) {
+      return DEFAULT_FLOW_STEPS_TRANS[lang][idx] ?? step;
+    }
+    return step;
+  });
 }

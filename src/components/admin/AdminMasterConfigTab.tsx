@@ -23,6 +23,11 @@ import {
   translateProdi,
   translateTrack,
 } from '../../i18n/domainLabels';
+import {
+  MotionCard,
+  MotionSection,
+  WordRevealHeading,
+} from '../motion/MotionPrimitives';
 
 interface AdminMasterConfigTabProps {
   siteConfig: SiteConfig;
@@ -235,16 +240,23 @@ export function AdminMasterConfigTab({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <MotionCard
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-medium text-blue-700">
+          <div className="flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-400">
             <Layers className="w-4 h-4" aria-hidden="true" />
             <span>{t.adminMaster.eyebrow}</span>
           </div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
-            {t.adminMaster.title}
-          </h2>
-          <p className="text-sm text-slate-600">{t.adminMaster.subtitle}</p>
+          <WordRevealHeading
+            as="h2"
+            text={t.adminMaster.title}
+            className="font-display text-xl font-bold text-slate-900 dark:text-white"
+          />
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {t.adminMaster.subtitle}
+          </p>
         </div>
 
         <button
@@ -255,23 +267,28 @@ export function AdminMasterConfigTab({
               siteConfig.financeTemplates
             )
           }
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{t.adminMaster.syncBtn}</span>
         </button>
-      </div>
+      </MotionCard>
 
       {/* Bank Accounts & Payment Channels CRUD */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <MotionSection
+        index={1}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Landmark className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+            <Landmark className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.adminMaster.accountsTitle(paymentAccounts.length)}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.adminMaster.accountsTitle(paymentAccounts.length)}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.adminMaster.accountsSub}
               </p>
             </div>
@@ -297,11 +314,11 @@ export function AdminMasterConfigTab({
         {accFormOpen && (
           <form
             onSubmit={handleSavePaymentAccount}
-            className="p-5 bg-slate-50 border-b border-slate-200 space-y-3"
+            className="p-5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-700">
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   {t.adminMaster.bankNameLabel}
                 </label>
                 <input
@@ -309,13 +326,13 @@ export function AdminMasterConfigTab({
                   value={accBankName}
                   onChange={(e) => setAccBankName(e.target.value)}
                   placeholder={t.adminMaster.bankNamePlaceholder}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-700">
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   {t.adminMaster.accountNumberLabel}
                 </label>
                 <input
@@ -323,13 +340,13 @@ export function AdminMasterConfigTab({
                   value={accNumber}
                   onChange={(e) => setAccNumber(e.target.value)}
                   placeholder={t.adminMaster.accountNumberPlaceholder}
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-700">
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   {t.adminMaster.accountHolderLabel}
                 </label>
                 <input
@@ -337,13 +354,13 @@ export function AdminMasterConfigTab({
                   value={accHolder}
                   onChange={(e) => setAccHolder(e.target.value)}
                   placeholder={t.adminMaster.accountHolderPlaceholder}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-700">
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   {t.adminMaster.accountNoteLabel}
                 </label>
                 <input
@@ -351,7 +368,7 @@ export function AdminMasterConfigTab({
                   value={accNote}
                   onChange={(e) => setAccNote(e.target.value)}
                   placeholder={t.adminMaster.accountNotePlaceholder}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                 />
               </div>
             </div>
@@ -360,7 +377,7 @@ export function AdminMasterConfigTab({
               <button
                 type="button"
                 onClick={() => setAccFormOpen(false)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200"
               >
                 {t.common.cancel}
               </button>
@@ -376,7 +393,7 @@ export function AdminMasterConfigTab({
           </form>
         )}
 
-        <div className="divide-y divide-slate-200">
+        <div className="divide-y divide-slate-200 dark:divide-slate-800">
           {paymentAccounts.map((acc) => (
             <div
               key={acc.id}
@@ -384,23 +401,23 @@ export function AdminMasterConfigTab({
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-slate-900 text-sm">
+                  <span className="font-semibold text-slate-900 dark:text-white text-sm">
                     {acc.bankName}
                   </span>
-                  <span className="text-slate-300" aria-hidden="true">
+                  <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-mono font-bold text-blue-700 tabular-nums text-sm">
+                  <span className="font-mono font-bold text-blue-700 dark:text-blue-400 tabular-nums text-sm">
                     {acc.accountNumber}
                   </span>
-                  <span className="text-slate-300" aria-hidden="true">
+                  <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-slate-700 font-medium">
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">
                     {t.keuangan.accountHolderPrefix} {acc.accountHolder}
                   </span>
                 </div>
-                {acc.note && <p className="text-slate-500">{acc.note}</p>}
+                {acc.note && <p className="text-slate-500 dark:text-slate-400">{acc.note}</p>}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -414,7 +431,7 @@ export function AdminMasterConfigTab({
                     setAccNote(acc.note || '');
                     setAccFormOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t.adminMaster.editAccountBtn}</span>
@@ -423,7 +440,7 @@ export function AdminMasterConfigTab({
                   type="button"
                   disabled={paymentAccounts.length <= 1}
                   onClick={() => handleDeletePaymentAccount(acc.id)}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 disabled:opacity-30"
+                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30"
                   aria-label={`${t.common.delete} ${acc.bankName}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -432,7 +449,7 @@ export function AdminMasterConfigTab({
             </div>
           ))}
         </div>
-      </section>
+      </MotionSection>
 
       {/* Prodi & Jalur Pendaftaran */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -453,21 +470,24 @@ export function AdminMasterConfigTab({
               setValue: setNewTrack,
             },
           ] as const
-        ).map((group) => (
-          <section
+        ).map((group, groupIdx) => (
+          <MotionSection
             key={group.key}
-            className="bg-white border border-slate-200 rounded-xl flex flex-col"
+            index={groupIdx + 2}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col"
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 className="font-display text-sm font-bold text-slate-900">
-                {group.title}
-              </h3>
-              <span className="font-mono text-xs tabular-nums text-slate-500">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <WordRevealHeading
+                as="h3"
+                text={group.title}
+                className="font-display text-sm font-bold text-slate-900 dark:text-white"
+              />
+              <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
                 {siteConfig[group.key].length}
               </span>
             </div>
 
-            <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
               <input
                 type="text"
                 value={group.value}
@@ -479,7 +499,7 @@ export function AdminMasterConfigTab({
                   }
                 }}
                 placeholder={group.placeholder}
-                className="flex-1 min-w-0 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="flex-1 min-w-0 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
               />
               <button
                 type="button"
@@ -493,7 +513,10 @@ export function AdminMasterConfigTab({
               </button>
             </div>
 
-            <div className="divide-y divide-slate-100 flex-1 max-h-72 overflow-y-auto">
+            <div
+              data-lenis-prevent
+              className="divide-y divide-slate-100 dark:divide-slate-800 flex-1 max-h-72 overflow-y-auto"
+            >
               {siteConfig[group.key].map((item, idx) => {
                 const isEditing =
                   editListTarget?.key === group.key && editListTarget.index === idx;
@@ -521,13 +544,13 @@ export function AdminMasterConfigTab({
                               commitListEdit();
                             }
                           }}
-                          className="flex-1 min-w-0 px-2.5 py-1 text-xs border border-blue-400 rounded-md focus:outline-none"
+                          className="flex-1 min-w-0 px-2.5 py-1 text-xs bg-white dark:bg-slate-800 border border-blue-400 rounded-md text-slate-900 dark:text-slate-100 focus:outline-none"
                           autoFocus
                         />
                         <button
                           type="button"
                           onClick={commitListEdit}
-                          className="p-1 text-emerald-700 hover:bg-emerald-50 rounded"
+                          className="p-1 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded"
                           aria-label={t.common.save}
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -535,7 +558,7 @@ export function AdminMasterConfigTab({
                         <button
                           type="button"
                           onClick={() => setEditListTarget(null)}
-                          className="p-1 text-slate-400 hover:bg-slate-100 rounded"
+                          className="p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                           aria-label={t.common.cancel}
                         >
                           <X className="w-3.5 h-3.5" />
@@ -543,7 +566,9 @@ export function AdminMasterConfigTab({
                       </div>
                     ) : (
                       <>
-                        <span className="text-slate-800 truncate">{displayLabel}</span>
+                        <span className="text-slate-800 dark:text-slate-200 truncate">
+                          {displayLabel}
+                        </span>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
@@ -554,7 +579,7 @@ export function AdminMasterConfigTab({
                                 value: item,
                               })
                             }
-                            className="p-1 text-slate-400 hover:text-blue-600 rounded"
+                            className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded"
                             aria-label={`${t.common.edit} ${displayLabel}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -563,7 +588,7 @@ export function AdminMasterConfigTab({
                             type="button"
                             disabled={siteConfig[group.key].length <= 1}
                             onClick={() => removeStringOption(group.key, idx)}
-                            className="p-1 text-slate-400 hover:text-red-600 disabled:opacity-30 rounded"
+                            className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30 rounded"
                             aria-label={`${t.common.delete} ${displayLabel}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -575,18 +600,23 @@ export function AdminMasterConfigTab({
                 );
               })}
             </div>
-          </section>
+          </MotionSection>
         ))}
       </div>
 
       {/* Document Templates CRUD */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <MotionSection
+        index={4}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              {t.adminMaster.docTemplatesTitle(siteConfig.documentTemplates.length)}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <WordRevealHeading
+              as="h3"
+              text={t.adminMaster.docTemplatesTitle(siteConfig.documentTemplates.length)}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.adminMaster.docTemplatesSub}
             </p>
           </div>
@@ -609,7 +639,7 @@ export function AdminMasterConfigTab({
         {docFormOpen && (
           <form
             onSubmit={handleSaveDocTemplate}
-            className="p-5 bg-slate-50 border-b border-slate-200 space-y-3"
+            className="p-5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
@@ -617,10 +647,10 @@ export function AdminMasterConfigTab({
                 value={docName}
                 onChange={(e) => setDocName(e.target.value)}
                 placeholder={t.adminMaster.docNamePlaceholder}
-                className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                 required
               />
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 px-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 px-2">
                 <input
                   type="checkbox"
                   checked={docRequired}
@@ -635,13 +665,13 @@ export function AdminMasterConfigTab({
               value={docDesc}
               onChange={(e) => setDocDesc(e.target.value)}
               placeholder={t.adminMaster.docDescPlaceholder}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDocFormOpen(false)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200"
               >
                 {t.common.cancel}
               </button>
@@ -655,7 +685,7 @@ export function AdminMasterConfigTab({
           </form>
         )}
 
-        <div className="divide-y divide-slate-200">
+        <div className="divide-y divide-slate-200 dark:divide-slate-800">
           {siteConfig.documentTemplates.map((doc) => {
             const displayName = translateDocumentField(doc.id, 'name', doc.name, lang);
             const displayDesc = translateDocumentField(doc.id, 'desc', doc.desc, lang);
@@ -666,18 +696,20 @@ export function AdminMasterConfigTab({
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900 text-sm">
+                    <span className="font-semibold text-slate-900 dark:text-white text-sm">
                       {displayName}
                     </span>
                     <span
                       className={`font-medium ${
-                        doc.required ? 'text-red-600' : 'text-slate-500'
+                        doc.required
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       · {doc.required ? t.common.required : t.common.optional}
                     </span>
                   </div>
-                  <p className="text-slate-500">{displayDesc}</p>
+                  <p className="text-slate-500 dark:text-slate-400">{displayDesc}</p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -690,7 +722,7 @@ export function AdminMasterConfigTab({
                       setDocRequired(doc.required);
                       setDocFormOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t.common.edit}</span>
@@ -706,7 +738,7 @@ export function AdminMasterConfigTab({
                         ),
                       }))
                     }
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 disabled:opacity-30"
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30"
                     aria-label={`${t.common.delete} ${displayName}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -716,16 +748,21 @@ export function AdminMasterConfigTab({
             );
           })}
         </div>
-      </section>
+      </MotionSection>
 
       {/* Finance Templates CRUD */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <MotionSection
+        index={5}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              {t.adminMaster.finTemplatesTitle(siteConfig.financeTemplates.length)}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <WordRevealHeading
+              as="h3"
+              text={t.adminMaster.finTemplatesTitle(siteConfig.financeTemplates.length)}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.adminMaster.finTemplatesSub}
             </p>
           </div>
@@ -751,7 +788,7 @@ export function AdminMasterConfigTab({
         {finFormOpen && (
           <form
             onSubmit={handleSaveFinTemplate}
-            className="p-5 bg-slate-50 border-b border-slate-200 space-y-3"
+            className="p-5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
@@ -759,7 +796,7 @@ export function AdminMasterConfigTab({
                 value={finTitle}
                 onChange={(e) => setFinTitle(e.target.value)}
                 placeholder={t.adminMaster.finTitlePlaceholder}
-                className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                 required
               />
               <input
@@ -768,7 +805,7 @@ export function AdminMasterConfigTab({
                 value={finAmount}
                 onChange={(e) => setFinAmount(e.target.value)}
                 placeholder={t.adminMaster.finAmountPlaceholder}
-                className="px-3 py-2 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                 required
               />
               <input
@@ -776,7 +813,7 @@ export function AdminMasterConfigTab({
                 value={finDueDate}
                 onChange={(e) => setFinDueDate(e.target.value)}
                 placeholder={t.adminMaster.finDuePlaceholder}
-                className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
               />
             </div>
 
@@ -786,7 +823,7 @@ export function AdminMasterConfigTab({
                 onChange={(e) =>
                   setFinCategory(e.target.value as FinanceTemplate['category'])
                 }
-                className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
               >
                 <option value="pendaftaran">{t.adminMaster.finCatReg}</option>
                 <option value="kesehatan">{t.adminMaster.finCatHealth}</option>
@@ -798,10 +835,10 @@ export function AdminMasterConfigTab({
                 value={finDesc}
                 onChange={(e) => setFinDesc(e.target.value)}
                 placeholder={t.adminMaster.finDescPlaceholder}
-                className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
               />
 
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 px-1">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 px-1">
                 <input
                   type="checkbox"
                   checked={finRequiredForCard}
@@ -816,7 +853,7 @@ export function AdminMasterConfigTab({
               <button
                 type="button"
                 onClick={() => setFinFormOpen(false)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200"
               >
                 {t.common.cancel}
               </button>
@@ -830,7 +867,7 @@ export function AdminMasterConfigTab({
           </form>
         )}
 
-        <div className="divide-y divide-slate-200">
+        <div className="divide-y divide-slate-200 dark:divide-slate-800">
           {siteConfig.financeTemplates.map((fin) => {
             const displayTitle = translateFinanceField(
               fin.id,
@@ -851,13 +888,13 @@ export function AdminMasterConfigTab({
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-slate-900 text-sm">
+                    <span className="font-semibold text-slate-900 dark:text-white text-sm">
                       {displayTitle}
                     </span>
-                    <span className="font-mono font-bold text-slate-900 tabular-nums">
+                    <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                       · {formatRupiah(fin.amount)}
                     </span>
-                    <span className="text-slate-500">
+                    <span className="text-slate-500 dark:text-slate-400">
                       ·{' '}
                       {fin.requiredForCard
                         ? t.adminEditorModal.reqForCard
@@ -865,7 +902,7 @@ export function AdminMasterConfigTab({
                       · {t.adminMaster.duePrefix} {fin.dueDate}
                     </span>
                   </div>
-                  <p className="text-slate-500">{displayDesc}</p>
+                  <p className="text-slate-500 dark:text-slate-400">{displayDesc}</p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -881,7 +918,7 @@ export function AdminMasterConfigTab({
                       setFinRequiredForCard(fin.requiredForCard);
                       setFinFormOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t.common.edit}</span>
@@ -897,7 +934,7 @@ export function AdminMasterConfigTab({
                         ),
                       }))
                     }
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 disabled:opacity-30"
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30"
                     aria-label={`${t.common.delete} ${displayTitle}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -907,7 +944,7 @@ export function AdminMasterConfigTab({
             );
           })}
         </div>
-      </section>
+      </MotionSection>
 
     </div>
   );

@@ -1,16 +1,32 @@
-import { useState } from 'react';
-import { Plus, Pencil, Trash2, Save, X, Megaphone } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Save,
+  X,
+  Megaphone,
+  FileText,
+  Upload,
+  Loader2,
+} from 'lucide-react';
 import { AnnouncementItem } from '../../types/pmb';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
   translateAnnouncement,
   translateAnnouncementCategory,
 } from '../../i18n/domainLabels';
+import { MotionCard, WordRevealHeading } from '../motion/MotionPrimitives';
 
 interface AdminAnnouncementsTabProps {
   announcements: AnnouncementItem[];
   institutionShortName: string;
   onUpdateAnnouncements: (next: AnnouncementItem[]) => void;
+  onUploadPdf?: (file: File) => Promise<{
+    fileId: string;
+    fileName: string;
+    fileSize: string;
+  } | null>;
 }
 
 const ANNOUNCEMENT_CATEGORIES = ['Administrasi', 'Jadwal Seleksi', 'Kelulusan'];
@@ -19,13 +35,19 @@ export function AdminAnnouncementsTab({
   announcements,
   institutionShortName,
   onUpdateAnnouncements,
+  onUploadPdf,
 }: AdminAnnouncementsTabProps) {
   const { lang, t } = useLanguage();
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dateInput, setDateInput] = useState('');
   const [categoryInput, setCategoryInput] = useState('Administrasi');
   const [titleInput, setTitleInput] = useState('');
   const [descInput, setDescInput] = useState('');
+  const [pdfFileId, setPdfFileId] = useState<string | undefined>(undefined);
+  const [pdfFileName, setPdfFileName] = useState<string | undefined>(undefined);
+  const [pdfFileSize, setPdfFileSize] = useState<string | undefined>(undefined);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -42,6 +64,9 @@ export function AdminAnnouncementsTab({
     setCategoryInput('Administrasi');
     setTitleInput('');
     setDescInput('');
+    setPdfFileId(undefined);
+    setPdfFileName(undefined);
+    setPdfFileSize(undefined);
     setErrorMsg(null);
     setFormOpen(true);
   };
@@ -52,8 +77,29 @@ export function AdminAnnouncementsTab({
     setCategoryInput(item.category || 'Administrasi');
     setTitleInput(item.title);
     setDescInput(item.description);
+    setPdfFileId(item.pdfFileId);
+    setPdfFileName(item.pdfFileName);
+    setPdfFileSize(item.pdfFileSize);
     setErrorMsg(null);
     setFormOpen(true);
+  };
+
+  const handlePdfChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onUploadPdf) return;
+    setUploadingPdf(true);
+    setErrorMsg(null);
+    try {
+      const uploaded = await onUploadPdf(file);
+      if (uploaded) {
+        setPdfFileId(uploaded.fileId);
+        setPdfFileName(uploaded.fileName);
+        setPdfFileSize(uploaded.fileSize);
+      }
+    } finally {
+      setUploadingPdf(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -73,6 +119,9 @@ export function AdminAnnouncementsTab({
                 category: categoryInput,
                 title: titleInput.trim(),
                 description: descInput.trim(),
+                pdfFileId,
+                pdfFileName,
+                pdfFileSize,
               }
             : a
         )
@@ -84,6 +133,9 @@ export function AdminAnnouncementsTab({
         category: categoryInput,
         title: titleInput.trim(),
         description: descInput.trim(),
+        pdfFileId,
+        pdfFileName,
+        pdfFileSize,
       };
       onUpdateAnnouncements([created, ...announcements]);
     }
@@ -93,12 +145,17 @@ export function AdminAnnouncementsTab({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <MotionCard
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div className="space-y-1">
-          <h2 className="font-display text-xl font-bold text-slate-900">
-            {t.adminAnnouncements.title(institutionShortName)}
-          </h2>
-          <p className="text-sm text-slate-600">
+          <WordRevealHeading
+            as="h2"
+            text={t.adminAnnouncements.title(institutionShortName)}
+            className="font-display text-xl font-bold text-slate-900 dark:text-white"
+          />
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {t.adminAnnouncements.subtitle}
           </p>
         </div>
@@ -111,15 +168,15 @@ export function AdminAnnouncementsTab({
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>{t.adminAnnouncements.addBtn}</span>
         </button>
-      </div>
+      </MotionCard>
 
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <h3 className="font-display text-base font-bold text-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
               {editingId
                 ? t.adminAnnouncements.formEditTitle
                 : t.adminAnnouncements.formCreateTitle}
@@ -127,7 +184,7 @@ export function AdminAnnouncementsTab({
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               aria-label={t.adminAnnouncements.closeFormAria}
             >
               <X className="w-4 h-4" />
@@ -135,7 +192,7 @@ export function AdminAnnouncementsTab({
           </div>
 
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300">
               {errorMsg}
             </div>
           )}
@@ -144,7 +201,7 @@ export function AdminAnnouncementsTab({
             <div className="space-y-1.5">
               <label
                 htmlFor="ann-date"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 {t.adminAnnouncements.dateLabel}
               </label>
@@ -154,14 +211,14 @@ export function AdminAnnouncementsTab({
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
                 placeholder={t.adminAnnouncements.datePlaceholder}
-                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="ann-category"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 {t.adminAnnouncements.categoryLabel}
               </label>
@@ -169,7 +226,7 @@ export function AdminAnnouncementsTab({
                 id="ann-category"
                 value={categoryInput}
                 onChange={(e) => setCategoryInput(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-600"
+                className="w-full px-3.5 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
               >
                 {ANNOUNCEMENT_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -183,7 +240,7 @@ export function AdminAnnouncementsTab({
           <div className="space-y-1.5">
             <label
               htmlFor="ann-title"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
             >
               {t.adminAnnouncements.titleLabel}
             </label>
@@ -195,14 +252,14 @@ export function AdminAnnouncementsTab({
               placeholder={t.adminAnnouncements.titlePlaceholder(
                 institutionShortName
               )}
-              className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="ann-desc"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
             >
               {t.adminAnnouncements.descLabel}
             </label>
@@ -212,21 +269,95 @@ export function AdminAnnouncementsTab({
               value={descInput}
               onChange={(e) => setDescInput(e.target.value)}
               placeholder={t.adminAnnouncements.descPlaceholder}
-              className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
             />
           </div>
+
+          {/* Optional PDF Attachment */}
+          {onUploadPdf && (
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    {t.adminAnnouncements.pdfLabel}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {t.adminAnnouncements.pdfHint}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    ref={pdfInputRef}
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={handlePdfChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingPdf}
+                    onClick={() => pdfInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                  >
+                    {uploadingPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {uploadingPdf
+                        ? t.adminAnnouncements.uploadingPdf
+                        : t.adminAnnouncements.uploadPdfBtn}
+                    </span>
+                  </button>
+                  {pdfFileId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPdfFileId(undefined);
+                        setPdfFileName(undefined);
+                        setPdfFileSize(undefined);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold text-red-700 dark:text-red-400"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.adminAnnouncements.removePdfBtn}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {pdfFileId && pdfFileName && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                  <FileText
+                    className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-slate-800 dark:text-slate-200 truncate">
+                    {pdfFileName}
+                  </span>
+                  {pdfFileSize && (
+                    <span className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                      ({pdfFileSize})
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+              disabled={uploadingPdf}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -239,9 +370,13 @@ export function AdminAnnouncementsTab({
         </form>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+      <MotionCard
+        index={1}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800"
+      >
         {announcements.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             {t.adminAnnouncements.emptyMsg}
           </div>
         ) : (
@@ -253,8 +388,8 @@ export function AdminAnnouncementsTab({
                 className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-blue-700 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-blue-700 dark:text-blue-400 tabular-nums">
                       <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
                       {localized.date}
                     </span>
@@ -264,11 +399,20 @@ export function AdminAnnouncementsTab({
                         <span>{localized.category}</span>
                       </>
                     )}
+                    {item.pdfFileId && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 font-semibold text-[11px]">
+                        <FileText className="w-3 h-3" aria-hidden="true" />
+                        <span>
+                          {t.adminAnnouncements.pdfAttachedTag}
+                          {item.pdfFileName ? `: ${item.pdfFileName}` : ''}
+                        </span>
+                      </span>
+                    )}
                   </div>
-                  <h3 className="font-display text-base font-bold text-slate-900">
+                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                     {localized.title}
                   </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed max-w-3xl">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
                     {localized.description}
                   </p>
                 </div>
@@ -291,7 +435,7 @@ export function AdminAnnouncementsTab({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium"
                       >
                         {t.common.cancel}
                       </button>
@@ -301,7 +445,7 @@ export function AdminAnnouncementsTab({
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
                       >
                         <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t.common.edit}</span>
@@ -309,7 +453,7 @@ export function AdminAnnouncementsTab({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(item.id)}
-                        className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600"
+                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-200 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                         aria-label={`${t.common.delete} ${localized.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -321,7 +465,7 @@ export function AdminAnnouncementsTab({
             );
           })
         )}
-      </div>
+      </MotionCard>
     </div>
   );
 }

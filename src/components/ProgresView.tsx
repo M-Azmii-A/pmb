@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
-import { AdmissionMetrics, ApplicantRecord, SiteConfig, TabId } from '../types/pmb';
+import { Calendar, Check, ClipboardCheck, X } from 'lucide-react';
+import {
+  AdmissionMetrics,
+  ApplicantRecord,
+  OfflineCbtStatus,
+  SiteConfig,
+  TabId,
+} from '../types/pmb';
 import {
   formatRupiah,
   getFileSelectionLabel,
@@ -9,6 +15,7 @@ import {
 import { StatusLabel, StatusKind } from './StatusLabel';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateProdi } from '../i18n/domainLabels';
+import { MotionCard, WordRevealHeading } from './motion/MotionPrimitives';
 
 interface ProgresViewProps {
   applicant: ApplicantRecord;
@@ -26,6 +33,14 @@ interface TimelineStep {
   visualState: 'done' | 'failed' | 'current' | 'locked';
   statusKind: StatusKind;
   statusLabel: string;
+  offlineCbtDetail?: {
+    schedule: string;
+    attended: boolean;
+    resultStatus: OfflineCbtStatus;
+    note?: string;
+    updatedAt?: string;
+    locked: boolean;
+  };
   action?: {
     label: string;
     onClick: () => void;
@@ -60,6 +75,9 @@ export function ProgresView({
     fileSelectionNote,
     graduationStatus,
   } = applicant;
+
+  const offlineCbtStatus: OfflineCbtStatus =
+    applicant.offlineCbtStatus ?? 'belum_tes';
 
   const displayProdi = isProdiSelected
     ? translateProdi(student.prodi, lang)
@@ -203,24 +221,69 @@ export function ProgresView({
     {
       num: 5,
       shortLabel: t.progres.shortLabels.step5,
-      title: t.progres.step5Title,
+      title: t.progres.step5OfflineTitle,
+      desc: !isFileSelectionPassed
+        ? t.progres.step5OfflineDescLocked
+        : offlineCbtStatus === 'lulus_tes'
+          ? t.progres.step5OfflineDescPassed(applicant.offlineCbtNote)
+          : offlineCbtStatus === 'tidak_lulus_tes'
+            ? t.progres.step5OfflineDescFailed(applicant.offlineCbtNote)
+            : t.progres.step5OfflineDescPending(siteConfig.examDate),
+      visualState: isFileSelectionFailed
+        ? 'failed'
+        : !isFileSelectionPassed
+          ? 'locked'
+          : offlineCbtStatus === 'lulus_tes'
+            ? 'done'
+            : offlineCbtStatus === 'tidak_lulus_tes'
+              ? 'failed'
+              : 'current',
+      statusKind: !isFileSelectionPassed
+        ? isFileSelectionFailed
+          ? 'danger'
+          : 'muted'
+        : offlineCbtStatus === 'lulus_tes'
+          ? 'success'
+          : offlineCbtStatus === 'tidak_lulus_tes'
+            ? 'danger'
+            : 'info',
+      statusLabel: !isFileSelectionPassed
+        ? t.progres.step5OfflineStatusLocked
+        : offlineCbtStatus === 'lulus_tes'
+          ? t.progres.step5OfflineStatusPassed
+          : offlineCbtStatus === 'tidak_lulus_tes'
+            ? t.progres.step5OfflineStatusFailed
+            : t.progres.step5OfflineStatusPending,
+      offlineCbtDetail: {
+        schedule: siteConfig.examDate,
+        attended: offlineCbtStatus !== 'belum_tes',
+        resultStatus: offlineCbtStatus,
+        note: applicant.offlineCbtNote,
+        updatedAt: applicant.offlineCbtUpdatedAt,
+        locked: !isFileSelectionPassed,
+      },
+    },
+    {
+      num: 6,
+      shortLabel: t.progres.shortLabels.step6,
+      title: t.progres.step6Title,
       desc: isFileSelectionFailed
-        ? t.progres.step5DescFailed
+        ? t.progres.step6DescFailed
         : graduationStatus === 'lulus'
-          ? t.progres.step5DescPassed(
+          ? t.progres.step6DescPassed(
               translateProdi(student.prodi, lang) || '-',
               applicant.adminNote
             )
           : graduationStatus === 'tidak_lulus'
-            ? t.progres.step5DescNotPassed(applicant.adminNote)
-            : t.progres.step5DescWaiting(siteConfig.institutionShortName),
+            ? t.progres.step6DescNotPassed(applicant.adminNote)
+            : t.progres.step6DescWaiting(siteConfig.institutionShortName),
       visualState: isFileSelectionFailed
         ? 'failed'
         : graduationStatus === 'lulus'
           ? 'done'
           : graduationStatus === 'tidak_lulus'
             ? 'failed'
-            : isFileSelectionPassed
+            : isFileSelectionPassed && offlineCbtStatus !== 'belum_tes'
               ? 'current'
               : 'locked',
       statusKind: isFileSelectionFailed
@@ -233,12 +296,12 @@ export function ProgresView({
               ? 'info'
               : 'muted',
       statusLabel: isFileSelectionFailed
-        ? t.progres.step5StatusFailed
+        ? t.progres.step6StatusFailed
         : getGraduationLabel(graduationStatus, lang),
       action:
         graduationStatus !== 'dalam_proses'
           ? {
-              label: t.progres.step5Cta,
+              label: t.progres.step6Cta,
               onClick: () => onNavigate('pengumuman'),
               variant: 'primary',
             }
@@ -252,12 +315,14 @@ export function ProgresView({
   const targetProgressPct = Math.round((completedStepsCount / steps.length) * 100);
 
   const [animatedPct, setAnimatedPct] = useState(0);
+  const [animatedReqPct, setAnimatedReqPct] = useState(0);
   const [isProgressAnimating, setIsProgressAnimating] = useState(false);
   const prevTargetRef = useRef<number | null>(null);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       setAnimatedPct(targetProgressPct);
+      setAnimatedReqPct(metrics.overallPct);
     });
 
     let timerId: number | undefined;
@@ -275,7 +340,7 @@ export function ProgresView({
         window.clearTimeout(timerId);
       }
     };
-  }, [targetProgressPct]);
+  }, [targetProgressPct, metrics.overallPct]);
 
   const progressBarColor =
     graduationStatus === 'tidak_lulus' || isFileSelectionFailed
@@ -286,23 +351,92 @@ export function ProgresView({
 
   const progressTextColor =
     graduationStatus === 'tidak_lulus' || isFileSelectionFailed
-      ? 'text-red-700'
+      ? 'text-red-700 dark:text-red-400'
       : graduationStatus === 'lulus' || targetProgressPct === 100
-        ? 'text-emerald-700'
-        : 'text-teal-700';
+        ? 'text-emerald-700 dark:text-emerald-400'
+        : 'text-teal-700 dark:text-teal-400';
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      {/* Registration Requirements Linear Completion Bar */}
+      <MotionCard
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <WordRevealHeading
+              as="h2"
+              text={t.progres.reqBarTitle}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {t.progres.reqBarSubtitle}
+            </p>
+          </div>
+          <div className="font-display text-2xl font-bold tabular-nums text-teal-700 dark:text-teal-400 shrink-0">
+            {metrics.overallPct}%
+          </div>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-label={t.progres.reqBarTitle}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={metrics.overallPct}
+          className="relative w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/80 dark:border-slate-700"
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-teal-600 to-emerald-500 transition-[width] duration-700 ease-out motion-reduce:transition-none"
+            style={{ width: `${animatedReqPct}%` }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <span className="text-slate-600 dark:text-slate-300 font-medium">
+              {t.progres.reqBioLabel}
+            </span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+              {metrics.dataPct}% ({metrics.filledFields}/{metrics.totalFields})
+            </span>
+          </div>
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <span className="text-slate-600 dark:text-slate-300 font-medium">
+              {t.progres.reqDocsLabel}
+            </span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+              {metrics.verifiedDocs}/{metrics.totalDocs}
+            </span>
+          </div>
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <span className="text-slate-600 dark:text-slate-300 font-medium">
+              {t.progres.reqFinLabel}
+            </span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+              {metrics.paidRequiredBillsCount}/{metrics.requiredBillsCount}
+            </span>
+          </div>
+        </div>
+      </MotionCard>
+
+      {/* Selection Stages Linear Bar */}
+      <MotionCard
+        index={1}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5"
+      >
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-medium text-slate-500">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {t.progres.subtitle(siteConfig.institutionShortName)}
             </div>
-            <h2 className="font-display text-xl font-bold text-slate-900">
-              {t.progres.heading(currentStep, steps.length)}
-            </h2>
-            <p className="text-sm text-slate-600">
+            <WordRevealHeading
+              as="h2"
+              text={t.progres.heading(currentStep, steps.length)}
+              className="font-display text-xl font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {t.progres.description}
             </p>
           </div>
@@ -315,7 +449,7 @@ export function ProgresView({
             >
               {targetProgressPct}%
             </div>
-            <div className="text-xs text-slate-500 font-mono tabular-nums">
+            <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               {t.progres.stepsCompleted(completedStepsCount, steps.length)}
             </div>
           </div>
@@ -328,8 +462,8 @@ export function ProgresView({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={targetProgressPct}
-            className={`relative w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80 transition-shadow duration-500 ${
-              isProgressAnimating ? 'ring-2 ring-teal-200/80' : ''
+            className={`relative w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/80 dark:border-slate-700 transition-shadow duration-500 ${
+              isProgressAnimating ? 'ring-2 ring-teal-200/80 dark:ring-teal-800' : ''
             }`}
           >
             <div
@@ -345,18 +479,18 @@ export function ProgresView({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-0.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-0.5">
             {steps.map((step) => (
               <div
                 key={step.num}
                 className={`flex items-center gap-1.5 text-[11px] transition-colors duration-500 motion-reduce:transition-none ${
                   step.visualState === 'done'
-                    ? 'text-emerald-700 font-semibold'
+                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
                     : step.visualState === 'failed'
-                      ? 'text-red-700 font-semibold'
+                      ? 'text-red-700 dark:text-red-400 font-semibold'
                       : step.visualState === 'current'
-                        ? 'text-teal-700 font-semibold'
-                        : 'text-slate-400'
+                        ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                        : 'text-slate-400 dark:text-slate-500'
                 }`}
               >
                 <span
@@ -367,8 +501,8 @@ export function ProgresView({
                       : step.visualState === 'failed'
                         ? 'bg-red-500'
                         : step.visualState === 'current'
-                          ? 'bg-teal-500 ring-2 ring-teal-100 scale-110'
-                          : 'bg-slate-200'
+                          ? 'bg-teal-500 ring-2 ring-teal-100 dark:ring-teal-900 scale-110'
+                          : 'bg-slate-200 dark:bg-slate-700'
                   }`}
                 />
                 <span className="truncate">
@@ -378,9 +512,14 @@ export function ProgresView({
             ))}
           </div>
         </div>
-      </div>
+      </MotionCard>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+      {/* Vertical 6-Stage Timeline */}
+      <MotionCard
+        index={2}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8"
+      >
         <ol className="relative space-y-6">
           {steps.map((step, index) => {
             const isLast = index === steps.length - 1;
@@ -388,7 +527,7 @@ export function ProgresView({
               <li key={step.num} className="relative pl-12">
                 {!isLast && (
                   <span
-                    className="absolute left-[15px] top-9 bottom-[-24px] w-0.5 bg-slate-200 rounded-full overflow-hidden"
+                    className="absolute left-[15px] top-9 bottom-[-24px] w-0.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"
                     aria-hidden="true"
                   >
                     <span
@@ -399,7 +538,7 @@ export function ProgresView({
                             ? 'h-full bg-red-400'
                             : step.visualState === 'current'
                               ? 'h-1/2 bg-teal-300'
-                              : 'h-0 bg-slate-200'
+                              : 'h-0 bg-slate-200 dark:bg-slate-800'
                       }`}
                     />
                   </span>
@@ -412,8 +551,8 @@ export function ProgresView({
                       : step.visualState === 'failed'
                         ? 'bg-red-600 border-red-600 text-white scale-100'
                         : step.visualState === 'current'
-                          ? 'bg-teal-600 border-teal-600 text-white ring-4 ring-teal-100 scale-105'
-                          : 'bg-slate-50 border-slate-200 text-slate-500 scale-100'
+                          ? 'bg-teal-600 border-teal-600 text-white ring-4 ring-teal-100 dark:ring-teal-900/60 scale-105'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 scale-100'
                   }`}
                 >
                   {step.visualState === 'done' ? (
@@ -425,13 +564,19 @@ export function ProgresView({
                   )}
                 </span>
 
-                <div className={!isLast ? 'pb-6 border-b border-slate-100' : ''}>
+                <div
+                  className={
+                    !isLast
+                      ? 'pb-6 border-b border-slate-100 dark:border-slate-800'
+                      : ''
+                  }
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <h3
                       className={`font-display text-base font-bold transition-colors duration-300 ${
                         step.visualState === 'locked'
-                          ? 'text-slate-500'
-                          : 'text-slate-900'
+                          ? 'text-slate-500 dark:text-slate-400'
+                          : 'text-slate-900 dark:text-white'
                       }`}
                     >
                       {step.num}. {step.title}
@@ -442,12 +587,79 @@ export function ProgresView({
                   <p
                     className={`mt-1.5 text-sm leading-relaxed max-w-3xl transition-colors duration-300 ${
                       step.visualState === 'locked'
-                        ? 'text-slate-400'
-                        : 'text-slate-600'
+                        ? 'text-slate-400 dark:text-slate-500'
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {step.desc}
                   </p>
+
+                  {step.offlineCbtDetail && (
+                    <div className="mt-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-4 space-y-2.5 text-xs max-w-3xl">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="flex items-start gap-2">
+                          <Calendar className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" aria-hidden="true" />
+                          <div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {t.progres.step5OfflineScheduleLabel}
+                            </div>
+                            <div className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                              {step.offlineCbtDetail.schedule}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <ClipboardCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" aria-hidden="true" />
+                          <div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {t.progres.step5OfflineAttendanceLabel}
+                            </div>
+                            <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+                              {step.offlineCbtDetail.attended
+                                ? t.progres.step5OfflineAttendedYes
+                                : t.progres.step5OfflineAttendedNo}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {t.progres.step5OfflineResultLabel}
+                          </div>
+                          <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+                            {step.offlineCbtDetail.locked
+                              ? t.progres.step5OfflineStatusLocked
+                              : step.offlineCbtDetail.resultStatus === 'lulus_tes'
+                                ? t.progres.step5OfflineStatusPassed
+                                : step.offlineCbtDetail.resultStatus ===
+                                    'tidak_lulus_tes'
+                                  ? t.progres.step5OfflineStatusFailed
+                                  : t.progres.step5OfflineStatusPending}
+                          </div>
+                        </div>
+                      </div>
+
+                      {(step.offlineCbtDetail.note ||
+                        step.offlineCbtDetail.updatedAt) && (
+                        <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                          {step.offlineCbtDetail.note && (
+                            <span>
+                              <strong>{t.progres.step5OfflineNoteLabel}</strong>{' '}
+                              {step.offlineCbtDetail.note}
+                            </span>
+                          )}
+                          {step.offlineCbtDetail.updatedAt && (
+                            <span className="text-slate-400 dark:text-slate-500 tabular-nums">
+                              {t.progres.step5OfflineUpdatedAt(
+                                step.offlineCbtDetail.updatedAt
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {step.action && (
                     <div className="mt-3.5">
@@ -457,7 +669,7 @@ export function ProgresView({
                         className={`px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors duration-150 ${
                           step.action.variant === 'primary'
                             ? 'bg-teal-600 hover:bg-teal-700 text-white'
-                            : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                            : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         {step.action.label}
@@ -469,7 +681,7 @@ export function ProgresView({
             );
           })}
         </ol>
-      </div>
+      </MotionCard>
     </div>
   );
 }

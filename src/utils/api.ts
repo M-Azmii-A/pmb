@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type {
+  AdminSmtpSettingsView,
+  AdminSmtpUpdatePayload,
   AnnouncementItem,
   ApplicantRecord,
   AuthBootstrapPayload,
@@ -7,7 +9,10 @@ import type {
   FileSelectionStatus,
   FinanceTemplate,
   GraduationStatus,
+  NotificationLogItem,
+  OfflineCbtStatus,
   SiteConfig,
+  StudentActivityLogItem,
   StudentData,
 } from '../types/pmb';
 
@@ -93,6 +98,30 @@ export async function fetchProtectedFileBlobUrl(
   return URL.createObjectURL(blob);
 }
 
+export function getPublicFileUrl(fileId: string): string {
+  return `/api/public/files/${encodeURIComponent(fileId)}`;
+}
+
+export async function fetchPublicFileDataUrl(
+  fileId: string | undefined
+): Promise<string | undefined> {
+  if (!fileId) return undefined;
+  try {
+    const res = await fetch(getPublicFileUrl(fileId));
+    if (!res.ok) return undefined;
+    const blob = await res.blob();
+    return await new Promise<string | undefined>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : undefined);
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchProtectedFileDataUrl(
   token: string,
   fileId: string
@@ -175,6 +204,7 @@ export const pmbApi = {
       adminEmail: string;
       siteConfig: SiteConfig;
       applicants: ApplicantRecord[];
+      notificationLogs?: NotificationLogItem[];
     }>('/api/auth/admin/claim', { method: 'POST', body: payload }),
 
   login: (identifier: string, password: string) =>
@@ -186,12 +216,15 @@ export const pmbApi = {
           adminEmail: string;
           siteConfig: SiteConfig;
           applicants: ApplicantRecord[];
+          notificationLogs?: NotificationLogItem[];
         }
       | {
           token: string;
           role: 'student';
           applicant: ApplicantRecord;
           siteConfig: SiteConfig;
+          notificationLogs?: NotificationLogItem[];
+          activityLogs?: StudentActivityLogItem[];
         }
     >('/api/auth/login', { method: 'POST', body: { identifier, password } }),
 
@@ -205,6 +238,8 @@ export const pmbApi = {
       role: 'student';
       applicant: ApplicantRecord;
       siteConfig: SiteConfig;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
     }>('/api/auth/register', { method: 'POST', body: payload }),
 
   activateStudentAccount: (payload: {
@@ -217,34 +252,55 @@ export const pmbApi = {
       role: 'student';
       applicant: ApplicantRecord;
       siteConfig: SiteConfig;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
     }>('/api/auth/student/activate', { method: 'POST', body: payload }),
 
+  getStudentNotifications: (token: string) =>
+    requestJson<{
+      applicant: ApplicantRecord;
+      notificationLogs: NotificationLogItem[];
+      activityLogs: StudentActivityLogItem[];
+    }>('/api/student/notifications', { token }),
+
   updateStudentProfile: (token: string, student: StudentData) =>
-    requestJson<{ applicant: ApplicantRecord }>('/api/student/profile', {
+    requestJson<{
+      applicant: ApplicantRecord;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
+    }>('/api/student/profile', {
       method: 'PUT',
       token,
       body: student,
     }),
 
   uploadStudentPhoto: (token: string, file: File) =>
-    uploadRawFile<{ applicant: ApplicantRecord }>(
-      '/api/student/photo',
-      token,
-      file
-    ),
+    uploadRawFile<{
+      applicant: ApplicantRecord;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
+    }>('/api/student/photo', token, file),
 
   uploadStudentDocument: (token: string, docId: string, file: File) =>
-    uploadRawFile<{ applicant: ApplicantRecord }>(
+    uploadRawFile<{
+      applicant: ApplicantRecord;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
+    }>(
       `/api/student/documents/${encodeURIComponent(docId)}/upload`,
       token,
       file
     ),
 
   removeStudentDocument: (token: string, docId: string) =>
-    requestJson<{ applicant: ApplicantRecord }>(
-      `/api/student/documents/${encodeURIComponent(docId)}`,
-      { method: 'DELETE', token }
-    ),
+    requestJson<{
+      applicant: ApplicantRecord;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
+    }>(`/api/student/documents/${encodeURIComponent(docId)}`, {
+      method: 'DELETE',
+      token,
+    }),
 
   updateStudentFinanceDetails: (
     token: string,
@@ -270,7 +326,11 @@ export const pmbApi = {
       senderName?: string;
     }
   ) =>
-    uploadRawFile<{ applicant: ApplicantRecord }>(
+    uploadRawFile<{
+      applicant: ApplicantRecord;
+      notificationLogs?: NotificationLogItem[];
+      activityLogs?: StudentActivityLogItem[];
+    }>(
       `/api/student/finances/${encodeURIComponent(billId)}/proof`,
       token,
       file,
@@ -373,6 +433,19 @@ export const pmbApi = {
       { method: 'POST', token, body: payload }
     ),
 
+  adminSetOfflineCbt: (
+    token: string,
+    applicantId: string,
+    payload: {
+      status: OfflineCbtStatus;
+      offlineCbtNote?: string;
+    }
+  ) =>
+    requestJson<{ applicant: ApplicantRecord }>(
+      `/api/admin/applicants/${encodeURIComponent(applicantId)}/cbt-offline`,
+      { method: 'POST', token, body: payload }
+    ),
+
   adminSetGraduation: (
     token: string,
     applicantId: string,
@@ -394,6 +467,76 @@ export const pmbApi = {
       method: 'PUT',
       token,
       body: { announcements },
+    }),
+
+  uploadAnnouncementPdf: (token: string, file: File) =>
+    uploadRawFile<{
+      fileId: string;
+      fileName: string;
+      fileSize: string;
+    }>('/api/admin/announcements/pdf', token, file),
+
+  uploadAdminLogo: (token: string, file: File) =>
+    uploadRawFile<{ siteConfig: SiteConfig; fileId: string }>(
+      '/api/admin/logo',
+      token,
+      file
+    ),
+
+  deleteAdminLogo: (token: string) =>
+    requestJson<{ siteConfig: SiteConfig }>('/api/admin/logo', {
+      method: 'DELETE',
+      token,
+    }),
+
+  adminGetNotificationLogs: (token: string) =>
+    requestJson<{ smtpConfigured: boolean; logs: NotificationLogItem[] }>(
+      '/api/admin/notifications/logs',
+      { token }
+    ),
+
+  adminSendNudgeEmails: (
+    token: string,
+    payload: {
+      applicantIds?: string[];
+      filter?: 'all' | 'pending_docs' | 'unpaid_bills';
+      customNote?: string;
+    }
+  ) =>
+    requestJson<{
+      smtpConfigured: boolean;
+      sentCount: number;
+      loggedCount: number;
+      logs: NotificationLogItem[];
+      updatedApplicants: ApplicantRecord[];
+      errors?: { applicantId: string; email: string; message: string }[];
+    }>('/api/admin/notifications/nudge', {
+      method: 'POST',
+      token,
+      body: payload,
+    }),
+
+  adminGetSmtp: (token: string) =>
+    requestJson<{ smtp: AdminSmtpSettingsView }>('/api/admin/smtp', { token }),
+
+  adminUpdateSmtp: (token: string, payload: AdminSmtpUpdatePayload) =>
+    requestJson<{ smtp: AdminSmtpSettingsView }>('/api/admin/smtp', {
+      method: 'PUT',
+      token,
+      body: payload,
+    }),
+
+  adminResetSmtp: (token: string) =>
+    requestJson<{ smtp: AdminSmtpSettingsView }>('/api/admin/smtp', {
+      method: 'DELETE',
+      token,
+    }),
+
+  adminTestSmtp: (token: string, payload?: Partial<AdminSmtpUpdatePayload>) =>
+    requestJson<{ ok: boolean; message: string }>('/api/admin/smtp/test', {
+      method: 'POST',
+      token,
+      body: payload ?? {},
     }),
 
   adminUpdateConfig: (token: string, partial: Partial<SiteConfig>) =>

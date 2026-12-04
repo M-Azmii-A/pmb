@@ -13,6 +13,7 @@ import {
   translateReligion,
   translateTrack,
 } from '../i18n/domainLabels';
+import { MotionCard, WordRevealHeading } from './motion/MotionPrimitives';
 
 interface DataDiriViewProps {
   student: StudentData;
@@ -136,34 +137,39 @@ export function DataDiriView({
   };
 
   const inputClass = (field: keyof StudentData) =>
-    `w-full px-3.5 py-2.5 text-sm rounded-lg border bg-white text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${
+    `w-full px-3.5 py-2.5 text-sm rounded-lg border bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 ${
       errors[field]
-        ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-        : 'border-slate-200 focus:border-teal-600 focus:ring-teal-100'
+        ? 'border-red-400 focus:border-red-500 focus:ring-red-100 dark:focus:ring-red-900/40'
+        : 'border-slate-200 dark:border-slate-700 focus:border-teal-600 focus:ring-teal-100 dark:focus:ring-teal-900/40'
     }`;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <MotionCard
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div className="space-y-1">
-          <h2 className="font-display text-xl font-bold text-slate-900">
-            {t.dataDiri.title(siteConfig.institutionShortName)}
-          </h2>
-          <p className="text-sm text-slate-600">
+          <WordRevealHeading
+            as="h2"
+            text={t.dataDiri.title(siteConfig.institutionShortName)}
+            className="font-display text-xl font-bold text-slate-900 dark:text-white"
+          />
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {t.dataDiri.subtitle}
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-medium shrink-0">
           {metrics.isDataComplete ? (
-            <span className="inline-flex items-center gap-1.5 text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               <span className="tabular-nums">
                 {t.dataDiri.completeBadge(metrics.filledFields, metrics.totalFields)}
               </span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-amber-700">
+            <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
               <AlertCircle className="w-4 h-4" aria-hidden="true" />
               <span className="tabular-nums">
                 {t.dataDiri.incompleteBadge(
@@ -175,40 +181,46 @@ export function DataDiriView({
             </span>
           )}
         </div>
-      </div>
+      </MotionCard>
 
       {Object.keys(errors).length > 0 && (
         <div
           role="alert"
-          className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 text-xs text-red-800"
+          className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl p-4 flex items-start gap-3 text-xs text-red-800 dark:text-red-200"
         >
-          <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <div className="font-semibold">
               {t.dataDiri.validationAlertTitle}
             </div>
-            <div className="mt-0.5 text-red-700">
+            <div className="mt-0.5 text-red-700 dark:text-red-300">
               {t.dataDiri.validationAlertDesc}
             </div>
           </div>
         </div>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+      <MotionCard
+        index={1}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800"
+      >
         {/* Section 1 */}
         <section className="p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              {t.dataDiri.sec1Title}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <WordRevealHeading
+              as="h3"
+              text={t.dataDiri.sec1Title}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.dataDiri.sec1Desc}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <label htmlFor="fullName" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="fullName" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.fullName} <span className="text-red-600">*</span>
               </label>
               <input
@@ -225,7 +237,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="nik" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="nik" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.nik} <span className="text-red-600">*</span>
               </label>
               <input
@@ -241,7 +253,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="birthPlace" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="birthPlace" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.birthPlace} <span className="text-red-600">*</span>
               </label>
               <input
@@ -257,7 +269,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="birthDate" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="birthDate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.birthDate} <span className="text-red-600">*</span>
               </label>
               <input
@@ -273,7 +285,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="gender" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="gender" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.gender} <span className="text-red-600">*</span>
               </label>
               <select
@@ -290,7 +302,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="religion" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="religion" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.religion} <span className="text-red-600">*</span>
               </label>
               <select
@@ -316,17 +328,19 @@ export function DataDiriView({
         {/* Section 2 */}
         <section className="p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              {t.dataDiri.sec2Title}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <WordRevealHeading
+              as="h3"
+              text={t.dataDiri.sec2Title}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.dataDiri.sec2Desc(siteConfig.institutionShortName)}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <label htmlFor="email" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.email} <span className="text-red-600">*</span>
               </label>
               <input
@@ -341,7 +355,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="phone" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="phone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.phone} <span className="text-red-600">*</span>
               </label>
               <input
@@ -356,7 +370,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5 md:col-span-2">
-              <label htmlFor="city" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="city" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.city} <span className="text-red-600">*</span>
               </label>
               <input
@@ -370,7 +384,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5 md:col-span-2">
-              <label htmlFor="address" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="address" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.address} <span className="text-red-600">*</span>
               </label>
               <textarea
@@ -390,17 +404,19 @@ export function DataDiriView({
         {/* Section 3 - 1 Pilihan Program Studi */}
         <section className="p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              {t.dataDiri.sec3Title}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <WordRevealHeading
+              as="h3"
+              text={t.dataDiri.sec3Title}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.dataDiri.sec3Desc(siteConfig.institutionShortName)}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <label htmlFor="schoolName" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="schoolName" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.schoolName} <span className="text-red-600">*</span>
               </label>
               <input
@@ -417,7 +433,7 @@ export function DataDiriView({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="nisn" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="nisn" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {t.dataDiri.fields.nisn} <span className="text-red-600">*</span>
                 </label>
                 <input
@@ -433,7 +449,7 @@ export function DataDiriView({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="gradYear" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="gradYear" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {t.dataDiri.fields.gradYear} <span className="text-red-600">*</span>
                 </label>
                 <select
@@ -455,7 +471,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="track" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="track" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.track} <span className="text-red-600">*</span>
               </label>
               <select
@@ -474,7 +490,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="prodi" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="prodi" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.prodi} <span className="text-red-600">*</span>
               </label>
               <select
@@ -498,17 +514,19 @@ export function DataDiriView({
         {/* Section 4 */}
         <section className="p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900">
-              {t.dataDiri.sec4Title}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <WordRevealHeading
+              as="h3"
+              text={t.dataDiri.sec4Title}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.dataDiri.sec4Desc}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-1.5">
-              <label htmlFor="parentName" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="parentName" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.parentName} <span className="text-red-600">*</span>
               </label>
               <input
@@ -525,7 +543,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="parentJob" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="parentJob" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.parentJob}
               </label>
               <input
@@ -539,7 +557,7 @@ export function DataDiriView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="parentPhone" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="parentPhone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.dataDiri.fields.parentPhone} <span className="text-red-600">*</span>
               </label>
               <input
@@ -558,8 +576,8 @@ export function DataDiriView({
         </section>
 
         {/* Footer Actions */}
-        <div className="px-6 sm:px-8 py-5 bg-slate-50/80 rounded-b-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs text-slate-500">
+        <div className="px-6 sm:px-8 py-5 bg-slate-50/80 dark:bg-slate-800/50 rounded-b-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {isDirty ? t.dataDiri.dirtyMsg : t.dataDiri.cleanMsg}
           </div>
 
@@ -568,7 +586,7 @@ export function DataDiriView({
               type="button"
               onClick={handleResetChanges}
               disabled={!isDirty}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 text-xs font-semibold whitespace-nowrap transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.dataDiri.discardBtn}</span>
@@ -583,7 +601,7 @@ export function DataDiriView({
             </button>
           </div>
         </div>
-      </div>
+      </MotionCard>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import {
   XCircle,
   Clock3,
   FileDown,
+  FileText,
 } from 'lucide-react';
 import {
   AdmissionMetrics,
@@ -15,7 +16,11 @@ import {
   SiteConfig,
   TabId,
 } from '../types/pmb';
-import { getFileSelectionLabel, getGraduationLabel } from '../utils/metrics';
+import {
+  getFileSelectionLabel,
+  getGraduationLabel,
+  getOfflineCbtLabel,
+} from '../utils/metrics';
 import { StatusLabel } from './StatusLabel';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
@@ -23,6 +28,12 @@ import {
   translateAnnouncementCategory,
   translateProdi,
 } from '../i18n/domainLabels';
+import {
+  MotionButtonCard,
+  MotionCard,
+  MotionSection,
+  WordRevealHeading,
+} from './motion/MotionPrimitives';
 
 interface PengumumanViewProps {
   applicant: ApplicantRecord;
@@ -49,6 +60,7 @@ export function PengumumanView({
     fileSelectionStatus,
     fileSelectionNote,
     fileSelectionUpdatedAt,
+    offlineCbtStatus,
     graduationStatus,
     adminNote,
   } = applicant;
@@ -64,16 +76,19 @@ export function PengumumanView({
 
   return (
     <div className="space-y-6">
-      <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <MotionSection
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-7 space-y-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex items-start gap-3.5">
             <div
               className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
                 headlineSuccess
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
                   : headlineFailed
-                    ? 'bg-red-50 border-red-200 text-red-700'
-                    : 'bg-blue-50 border-blue-200 text-blue-700'
+                    ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
+                    : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400'
               }`}
             >
               {headlineSuccess ? (
@@ -85,21 +100,25 @@ export function PengumumanView({
               )}
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t.pengumuman.headerLabel} ·{' '}
                 <span className="font-mono tabular-nums">{registrationNumber}</span>
               </div>
-              <h2 className="font-display text-xl font-bold text-slate-900 mt-0.5">
-                {fileSelectionStatus === 'tidak_lulus_berkas'
-                  ? t.pengumuman.headlineFailedFile
-                  : graduationStatus === 'lulus'
-                    ? t.pengumuman.headlinePassed(student.fullName)
-                    : graduationStatus === 'tidak_lulus'
-                      ? t.pengumuman.headlineNotPassed
-                      : fileSelectionStatus === 'lulus_berkas'
-                        ? t.pengumuman.headlineTestQualified
-                        : t.pengumuman.headlineWaitingFile}
-              </h2>
+              <WordRevealHeading
+                as="h2"
+                text={
+                  fileSelectionStatus === 'tidak_lulus_berkas'
+                    ? t.pengumuman.headlineFailedFile
+                    : graduationStatus === 'lulus'
+                      ? t.pengumuman.headlinePassed(student.fullName)
+                      : graduationStatus === 'tidak_lulus'
+                        ? t.pengumuman.headlineNotPassed
+                        : fileSelectionStatus === 'lulus_berkas'
+                          ? t.pengumuman.headlineTestQualified
+                          : t.pengumuman.headlineWaitingFile
+                }
+                className="font-display text-xl font-bold text-slate-900 dark:text-white mt-0.5"
+              />
             </div>
           </div>
 
@@ -127,9 +146,12 @@ export function PengumumanView({
 
         {/* Two-stage screening summary */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
+          <MotionCard
+            index={0}
+            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-4 space-y-2 text-xs"
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-slate-900 dark:text-white">
                 {t.pengumuman.stage1Title}
               </span>
               <StatusLabel
@@ -143,7 +165,7 @@ export function PengumumanView({
                 label={getFileSelectionLabel(fileSelectionStatus, lang)}
               />
             </div>
-            <p className="text-slate-600 leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
               {fileSelectionNote
                 ? fileSelectionNote
                 : fileSelectionStatus === 'lulus_berkas'
@@ -153,15 +175,18 @@ export function PengumumanView({
                     : t.pengumuman.stage1WaitingDefault}
             </p>
             {fileSelectionUpdatedAt && (
-              <div className="text-[11px] text-slate-400 tabular-nums">
+              <div className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                 {t.pengumuman.stage1UpdatedAt(fileSelectionUpdatedAt)}
               </div>
             )}
-          </div>
+          </MotionCard>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
+          <MotionCard
+            index={1}
+            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-4 space-y-2 text-xs"
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-slate-900 dark:text-white">
                 {t.pengumuman.stage2Title}
               </span>
               <StatusLabel
@@ -181,30 +206,32 @@ export function PengumumanView({
                 }
               />
             </div>
-            <div className="grid grid-cols-2 gap-2 text-slate-600 pt-0.5">
+            <div className="grid grid-cols-2 gap-2 text-slate-600 dark:text-slate-300 pt-0.5">
               <div>
                 <span>{t.pengumuman.stage2ProdiLabel}</span>
-                <div className="font-semibold text-slate-900 mt-0.5">
+                <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
                   {student.prodi ? translateProdi(student.prodi, lang) : '-'}
                 </div>
               </div>
               <div>
                 <span>{t.pengumuman.stage2TestStatusLabel}</span>
-                <div className="font-semibold text-slate-900 mt-0.5">
+                <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
                   {fileSelectionStatus === 'tidak_lulus_berkas'
                     ? t.pengumuman.stage2TestIneligible
                     : fileSelectionStatus === 'lulus_berkas'
-                      ? t.pengumuman.stage2TestQualified
+                      ? getOfflineCbtLabel(offlineCbtStatus, lang)
                       : t.pengumuman.stage2TestWaiting}
                 </div>
               </div>
             </div>
-          </div>
+          </MotionCard>
         </div>
 
         {adminNote && (
-          <div className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-4 py-3">
-            <strong className="text-slate-900">{t.pengumuman.adminNoteLabel}</strong>{' '}
+          <div className="text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3">
+            <strong className="text-slate-900 dark:text-white">
+              {t.pengumuman.adminNoteLabel}
+            </strong>{' '}
             {adminNote}
           </div>
         )}
@@ -223,7 +250,7 @@ export function PengumumanView({
                 <button
                   type="button"
                   onClick={onDownloadCardPdf}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
                 >
                   <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t.pengumuman.ctaDownloadProof}</span>
@@ -235,30 +262,35 @@ export function PengumumanView({
             <button
               type="button"
               onClick={() => onNavigate('progres')}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
             >
               {t.pengumuman.ctaMonitorProgress}
             </button>
           )}
         </div>
-      </section>
+      </MotionSection>
 
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <MotionSection
+        index={1}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+      >
+        <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Megaphone className="w-5 h-5 text-teal-600 shrink-0" aria-hidden="true" />
+            <Megaphone className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.pengumuman.boardTitle(siteConfig.institutionShortName)}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.pengumuman.boardTitle(siteConfig.institutionShortName)}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.pengumuman.boardSubtitle}
               </p>
             </div>
           </div>
 
           <div
-            className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg"
             role="tablist"
             aria-label={t.pengumuman.filterAria}
           >
@@ -271,8 +303,8 @@ export function PengumumanView({
                 onClick={() => setCategoryFilter(cat)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                   categoryFilter === cat
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {translateAnnouncementCategory(cat, lang)}
@@ -281,24 +313,25 @@ export function PengumumanView({
           </div>
         </div>
 
-        <div className="divide-y divide-slate-200">
+        <div className="divide-y divide-slate-200 dark:divide-slate-800">
           {filteredAnnouncements.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">
+            <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.pengumuman.emptyCategory}
             </div>
           ) : (
-            filteredAnnouncements.map((item) => {
+            filteredAnnouncements.map((item, idx) => {
               const localized = translateAnnouncement(item, lang);
               return (
-                <button
+                <MotionButtonCard
                   key={item.id}
+                  index={idx}
                   type="button"
                   onClick={() => onOpenAnnouncementDetail(item)}
-                  className="w-full text-left p-6 space-y-2 hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 transition-colors group"
+                  className="w-full text-left p-6 space-y-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 transition-colors group"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1.5 text-teal-700 font-medium tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5 text-teal-700 dark:text-teal-400 font-medium tabular-nums">
                         <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                         {localized.date}
                       </span>
@@ -308,8 +341,14 @@ export function PengumumanView({
                           <span>{localized.category}</span>
                         </>
                       )}
+                      {item.pdfFileId && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-semibold">
+                          <FileText className="w-3 h-3" aria-hidden="true" />
+                          <span>{item.pdfFileName || 'PDF'}</span>
+                        </span>
+                      )}
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 group-hover:text-teal-800 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 group-hover:text-teal-800 dark:group-hover:text-teal-300 shrink-0">
                       <span>{t.pengumuman.readMoreBtn}</span>
                       <ChevronRight
                         className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
@@ -317,18 +356,18 @@ export function PengumumanView({
                       />
                     </span>
                   </div>
-                  <h4 className="font-display text-base font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
+                  <h4 className="font-display text-base font-bold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
                     {localized.title}
                   </h4>
-                  <p className="text-sm text-slate-600 leading-relaxed max-w-3xl line-clamp-2">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl line-clamp-2">
                     {localized.description}
                   </p>
-                </button>
+                </MotionButtonCard>
               );
             })
           )}
         </div>
-      </section>
+      </MotionSection>
     </div>
   );
 }

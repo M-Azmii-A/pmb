@@ -11,6 +11,7 @@ import { AdmissionMetrics, DocumentItem, DocumentStatus } from '../types/pmb';
 import { StatusLabel } from './StatusLabel';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateDocumentField } from '../i18n/domainLabels';
+import { MotionCard, WordRevealHeading } from './motion/MotionPrimitives';
 
 interface DokumenViewProps {
   documents: DocumentItem[];
@@ -115,22 +116,27 @@ export function DokumenView({
   return (
     <div className="space-y-6">
       {/* Header & Progress Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <MotionCard
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-slate-900">
-              {t.dokumen.title}
-            </h2>
-            <p className="text-sm text-slate-600">
+            <WordRevealHeading
+              as="h2"
+              text={t.dokumen.title}
+              className="font-display text-xl font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {t.dokumen.subtitle}
             </p>
           </div>
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
             <span>{t.dokumen.progressLabel}</span>
-            <span className="font-mono tabular-nums text-slate-900">
+            <span className="font-mono tabular-nums text-slate-900 dark:text-white">
               {t.dokumen.progressMeta(
                 metrics.docPct,
                 metrics.uploadedDocs,
@@ -139,7 +145,7 @@ export function DokumenView({
               )}
             </span>
           </div>
-          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-emerald-600 transition-all duration-300"
               style={{ width: `${metrics.docPct}%` }}
@@ -150,7 +156,7 @@ export function DokumenView({
         {/* Search & Segmented Filter */}
         <div className="pt-2 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div
-            className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg"
             role="tablist"
             aria-label={t.dokumen.filterAria}
           >
@@ -165,12 +171,12 @@ export function DokumenView({
                   onClick={() => setFilter(tab.id)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.label}{' '}
-                  <span className="font-mono tabular-nums text-slate-400 ml-1">
+                  <span className="font-mono tabular-nums text-slate-400 dark:text-slate-500 ml-1">
                     {tab.count}
                   </span>
                 </button>
@@ -188,7 +194,7 @@ export function DokumenView({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.dokumen.searchPlaceholder}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
             />
           </div>
         </div>
@@ -196,19 +202,23 @@ export function DokumenView({
         {uploadError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800"
+            className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-200"
           >
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{uploadError}</span>
           </div>
         )}
-      </div>
+      </MotionCard>
 
       {/* Document Checklist */}
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+      <MotionCard
+        index={1}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800"
+      >
         {filteredDocs.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-3">
-            <p className="text-sm font-medium text-slate-700">
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
               {t.dokumen.emptyFilterMsg}
             </p>
             <button
@@ -217,7 +227,7 @@ export function DokumenView({
                 setFilter('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200"
             >
               {t.dokumen.showAllBtn}
             </button>
@@ -251,17 +261,19 @@ export function DokumenView({
                   }
                 }}
                 className={`p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
-                  isDragging ? 'bg-blue-50/70' : 'hover:bg-slate-50/50'
+                  isDragging
+                    ? 'bg-blue-50/70 dark:bg-blue-950/30'
+                    : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
                 }`}
               >
                 <div className="flex items-start gap-4 min-w-0">
                   <div
                     className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
                       doc.status === 'verified'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
                         : doc.status === 'pending'
-                          ? 'bg-amber-50 border-amber-200 text-amber-700'
-                          : 'bg-slate-50 border-slate-200 text-slate-500'
+                          ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     <FileText className="w-5 h-5" aria-hidden="true" />
@@ -269,13 +281,15 @@ export function DokumenView({
 
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                         {docName}
                       </h3>
-                      <span className="text-xs text-slate-400">·</span>
+                      <span className="text-xs text-slate-400 dark:text-slate-500">·</span>
                       <span
                         className={`text-xs font-medium ${
-                          doc.required ? 'text-red-600' : 'text-slate-500'
+                          doc.required
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {doc.required ? t.common.required : t.common.optional}
@@ -283,27 +297,27 @@ export function DokumenView({
                     </div>
 
                     {doc.fileName ? (
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                        <span className="font-mono text-blue-700 truncate max-w-[260px]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                        <span className="font-mono text-blue-700 dark:text-blue-400 truncate max-w-[260px]">
                           {doc.fileName}
                         </span>
-                        <span className="text-slate-300" aria-hidden="true">
+                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                           ·
                         </span>
                         <span className="tabular-nums">{doc.fileSize}</span>
                         {doc.uploadedAt && (
                           <>
-                            <span className="text-slate-300" aria-hidden="true">
+                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                               ·
                             </span>
-                            <span className="tabular-nums text-slate-500">
+                            <span className="tabular-nums text-slate-500 dark:text-slate-400">
                               {t.dokumen.uploadedAtPrefix} {doc.uploadedAt}
                             </span>
                           </>
                         )}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500 leading-relaxed">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                         {docDesc}
                       </p>
                     )}
@@ -317,7 +331,7 @@ export function DokumenView({
                     <button
                       type="button"
                       onClick={() => onPreviewDoc(doc)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium whitespace-nowrap transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{t.common.preview}</span>
@@ -330,7 +344,7 @@ export function DokumenView({
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                       doc.status === 'unuploaded'
                         ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                        : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                        : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     <Upload className="w-3.5 h-3.5" aria-hidden="true" />
@@ -345,7 +359,7 @@ export function DokumenView({
                     <button
                       type="button"
                       onClick={() => onRemoveDoc(doc.id)}
-                      className="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600 transition-colors"
+                      className="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/60 hover:border-red-200 dark:hover:border-red-800 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                       aria-label={t.dokumen.deleteFileAria(docName)}
                       title={t.dokumen.deleteFileTitle}
                     >
@@ -357,7 +371,7 @@ export function DokumenView({
             );
           })
         )}
-      </div>
+      </MotionCard>
 
       <input
         ref={fileInputRef}

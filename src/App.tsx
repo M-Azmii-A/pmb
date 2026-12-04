@@ -11,8 +11,13 @@ import {
   getApplicantPhotoFileId,
   getFileSelectionLabel,
   getGraduationLabel,
+  getOfflineCbtLabel,
 } from './utils/metrics';
-import { fetchProtectedFileDataUrl, pmbApi } from './utils/api';
+import {
+  fetchProtectedFileDataUrl,
+  fetchPublicFileDataUrl,
+  pmbApi,
+} from './utils/api';
 import {
   ParsedRoute,
   VerificationFocus,
@@ -30,7 +35,10 @@ import {
   FinanceItem,
   FinanceTemplate,
   GraduationStatus,
+  NotificationLogItem,
+  OfflineCbtStatus,
   SiteConfig,
+  StudentActivityLogItem,
   StudentData,
   TabId,
 } from './types/pmb';
@@ -56,6 +64,7 @@ import {
   PreviewPayload,
   UnsavedChangesModal,
 } from './components/Modals';
+import { useSmoothScroll } from './components/motion/SmoothScrollProvider';
 import type { AddApplicantPayload } from './components/admin/AdminAddApplicantModal';
 
 const AdminHomeView = lazy(() =>
@@ -88,6 +97,16 @@ const AdminSettingsTab = lazy(() =>
     default: m.AdminSettingsTab,
   }))
 );
+const AdminTestGraduationTab = lazy(() =>
+  import('./components/admin/AdminTestGraduationTab').then((m) => ({
+    default: m.AdminTestGraduationTab,
+  }))
+);
+const AdminEmailNudgeModal = lazy(() =>
+  import('./components/admin/AdminEmailNudgeModal').then((m) => ({
+    default: m.AdminEmailNudgeModal,
+  }))
+);
 
 type ToastKind = 'success' | 'error';
 
@@ -98,7 +117,7 @@ type PendingNavigation =
 function LazyFallback() {
   const { t } = useLanguage();
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-10 flex items-center justify-center gap-2.5 text-xs text-slate-500">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 flex items-center justify-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
       <Loader2 className="w-4 h-4 animate-spin text-teal-600" aria-hidden="true" />
       <span>{t.common.loadingModule}</span>
     </div>
@@ -107,6 +126,7 @@ function LazyFallback() {
 
 export default function App() {
   const { lang, t } = useLanguage();
+  const { scrollToTop, refreshScroll } = useSmoothScroll();
   const [bootstrapping, setBootstrapping] = useState(true);
   const [adminClaimRequired, setAdminClaimRequired] = useState(false);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
@@ -123,6 +143,9 @@ export default function App() {
   const [selectedAnnouncement, setSelectedAnnouncement] =
     useState<AnnouncementItem | null>(null);
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [nudgeModalOpen, setNudgeModalOpen] = useState(false);
+  const [notificationLogs, setNotificationLogs] = useState<NotificationLogItem[]>([]);
+  const [studentActivityLogs, setStudentActivityLogs] = useState<StudentActivityLogItem[]>([]);
   const [isDataDiriDirty, setIsDataDiriDirty] = useState(false);
   const [pendingNav, setPendingNav] = useState<PendingNavigation | null>(null);
   const [toast, setToast] = useState<{
@@ -223,6 +246,22 @@ export default function App() {
     t,
   ]);
 
+  // Smooth scroll to top & refresh ScrollTrigger triggers when switching views
+  useEffect(() => {
+    if (bootstrapping) return;
+    scrollToTop(true);
+    const rafId = window.requestAnimationFrame(() => {
+      refreshScroll();
+    });
+    const timerId = window.setTimeout(() => {
+      refreshScroll();
+    }, 180);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [bootstrapping, authSession?.role, activeTab, activeAdminTab, scrollToTop, refreshScroll]);
+
   // Handle browser Back / Forward navigation
   useEffect(() => {
     const handlePopState = () => {
@@ -281,6 +320,30 @@ export default function App() {
     return applicants.find((a) => a.id === authSession.applicantId) ?? null;
   }, [authSession, applicants]);
 
+  // Refresh student activity & notification history whenever opening the student dashboard
+  useEffect(() => {
+    if (authSession?.role !== 'student' || activeTab !== 'dashboard') return;
+    let active = true;
+    pmbApi
+      .getStudentNotifications(authSession.token)
+      .then((res) => {
+        if (!active) return;
+        setApplicants((prev) => {
+          const exists = prev.some((a) => a.id === res.applicant.id);
+          if (!exists) return [res.applicant];
+          return prev.map((a) => (a.id === res.applicant.id ? res.applicant : a));
+        });
+        setNotificationLogs(res.notificationLogs ?? []);
+        setStudentActivityLogs(res.activityLogs ?? []);
+      })
+      .catch(() => {
+        // Non-blocking refresh; keep existing session data
+      });
+    return () => {
+      active = false;
+    };
+  }, [authSession, activeTab]);
+
   const studentMetrics = useMemo(
     () => (loggedInStudent ? computeMetrics(loggedInStudent) : undefined),
     [loggedInStudent]
@@ -303,6 +366,16 @@ export default function App() {
           sum + app.finances.filter((f) => f.status === 'pending').length,
         0
       ),
+    [applicants]
+  );
+
+  const pendingGraduationCount = useMemo(
+    () =>
+      applicants.filter(
+        (app) =>
+          app.fileSelectionStatus === 'lulus_berkas' &&
+          app.graduationStatus === 'dalam_proses'
+      ).length,
     [applicants]
   );
 
@@ -329,6 +402,9 @@ export default function App() {
   const performLogout = () => {
     setAuthSession(null);
     setApplicants([]);
+    setNotificationLogs([]);
+    setStudentActivityLogs([]);
+    setNudgeModalOpen(false);
     setPreviewPayload(null);
     setSelectedAnnouncement(null);
     setMobileMenuOpen(false);
@@ -376,6 +452,7 @@ export default function App() {
         token: res.token,
       });
       setApplicants(res.applicants);
+      setNotificationLogs(res.notificationLogs ?? []);
       setActiveAdminTab('home');
       setAdminVerificationFocus('all');
       showToast(t.toasts.loginAdmin(res.adminName));
@@ -388,6 +465,8 @@ export default function App() {
       token: res.token,
     });
     setApplicants([res.applicant]);
+    setNotificationLogs(res.notificationLogs ?? []);
+    setStudentActivityLogs(res.activityLogs ?? []);
     setActiveTab('dashboard');
     showToast(t.toasts.loginStudent(res.applicant.student.fullName));
   };
@@ -405,6 +484,8 @@ export default function App() {
       token: res.token,
     });
     setApplicants([res.applicant]);
+    setNotificationLogs(res.notificationLogs ?? []);
+    setStudentActivityLogs(res.activityLogs ?? []);
     setActiveTab('dashboard');
     setMobileMenuOpen(false);
     showToast(t.toasts.registerSuccess(res.applicant.registrationNumber));
@@ -423,6 +504,8 @@ export default function App() {
       token: res.token,
     });
     setApplicants([res.applicant]);
+    setNotificationLogs(res.notificationLogs ?? []);
+    setStudentActivityLogs(res.activityLogs ?? []);
     setActiveTab('dashboard');
     setMobileMenuOpen(false);
     showToast(t.toasts.activateSuccess(res.applicant.student.fullName));
@@ -443,10 +526,19 @@ export default function App() {
       token: res.token,
     });
     setApplicants(res.applicants);
+    setNotificationLogs(res.notificationLogs ?? []);
     setActiveAdminTab('home');
     setAdminVerificationFocus('all');
     setMobileMenuOpen(false);
     showToast(t.toasts.claimAdminSuccess(res.adminName));
+  };
+
+  const syncStudentLogsFromMutation = (res: {
+    notificationLogs?: NotificationLogItem[];
+    activityLogs?: StudentActivityLogItem[];
+  }) => {
+    if (res.notificationLogs) setNotificationLogs(res.notificationLogs);
+    if (res.activityLogs) setStudentActivityLogs(res.activityLogs);
   };
 
   // Student Portal Handlers
@@ -455,6 +547,7 @@ export default function App() {
     try {
       const res = await pmbApi.updateStudentProfile(authSession.token, updated);
       replaceApplicantInState(res.applicant);
+      syncStudentLogsFromMutation(res);
       setIsDataDiriDirty(false);
       showToast(t.toasts.saveStudentSuccess(siteConfig.institutionShortName));
     } catch (err) {
@@ -474,6 +567,7 @@ export default function App() {
         file
       );
       replaceApplicantInState(res.applicant);
+      syncStudentLogsFromMutation(res);
       const targetDoc = res.applicant.documents.find((d) => d.id === docId);
       const localizedName = targetDoc
         ? translateDocumentField(targetDoc.id, 'name', targetDoc.name, lang)
@@ -496,6 +590,7 @@ export default function App() {
     try {
       const res = await pmbApi.uploadStudentPhoto(authSession.token, file);
       replaceApplicantInState(res.applicant);
+      syncStudentLogsFromMutation(res);
       showToast(t.toasts.uploadPhotoSuccess);
     } catch (err) {
       showToast(
@@ -510,6 +605,7 @@ export default function App() {
     try {
       const res = await pmbApi.removeStudentDocument(authSession.token, docId);
       replaceApplicantInState(res.applicant);
+      syncStudentLogsFromMutation(res);
       showToast(t.toasts.removeDocSuccess);
     } catch (err) {
       showToast(
@@ -564,6 +660,7 @@ export default function App() {
         }
       );
       replaceApplicantInState(res.applicant);
+      syncStudentLogsFromMutation(res);
       showToast(t.toasts.uploadProofSuccess);
     } catch (err) {
       showToast(
@@ -642,11 +739,22 @@ export default function App() {
     }
     try {
       const photoFileId = getApplicantPhotoFileId(loggedInStudent);
-      const photoDataUrl = photoFileId
-        ? await fetchProtectedFileDataUrl(authSession.token, photoFileId)
-        : undefined;
+      const [photoDataUrl, logoDataUrl] = await Promise.all([
+        photoFileId
+          ? fetchProtectedFileDataUrl(authSession.token, photoFileId)
+          : Promise.resolve(undefined),
+        siteConfig.logoFileId
+          ? fetchPublicFileDataUrl(siteConfig.logoFileId)
+          : Promise.resolve(undefined),
+      ]);
       const { downloadApplicantCardPdf } = await import('./utils/pdfExport');
-      downloadApplicantCardPdf(loggedInStudent, siteConfig, photoDataUrl, lang);
+      downloadApplicantCardPdf(
+        loggedInStudent,
+        siteConfig,
+        photoDataUrl,
+        lang,
+        logoDataUrl
+      );
       showToast(t.toasts.cardPdfDownloaded(siteConfig.institutionShortName));
     } catch {
       showToast(t.toasts.cardPdfError, 'error');
@@ -844,6 +952,27 @@ export default function App() {
     }
   };
 
+  const handleAdminSetOfflineCbt = async (
+    applicantId: string,
+    status: OfflineCbtStatus,
+    offlineCbtNote?: string
+  ) => {
+    if (!authSession || authSession.role !== 'admin') return;
+    try {
+      const res = await pmbApi.adminSetOfflineCbt(authSession.token, applicantId, {
+        status,
+        offlineCbtNote,
+      });
+      replaceApplicantInState(res.applicant);
+      showToast(t.toasts.adminOfflineCbtUpdated(getOfflineCbtLabel(status, lang)));
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminOfflineCbtError,
+        'error'
+      );
+    }
+  };
+
   const handleAdminSetGraduationStatus = async (
     applicantId: string,
     status: GraduationStatus,
@@ -932,12 +1061,90 @@ export default function App() {
     }
   };
 
+  const handleUploadAnnouncementPdf = async (file: File) => {
+    if (!authSession || authSession.role !== 'admin') return null;
+    try {
+      const uploaded = await pmbApi.uploadAnnouncementPdf(authSession.token, file);
+      showToast(t.toasts.adminAnnPdfUploaded);
+      return uploaded;
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminAnnPdfError,
+        'error'
+      );
+      return null;
+    }
+  };
+
+  const handleUploadAdminLogo = async (file: File) => {
+    if (!authSession || authSession.role !== 'admin') return;
+    try {
+      const res = await pmbApi.uploadAdminLogo(authSession.token, file);
+      setSiteConfig(res.siteConfig);
+      showToast(t.toasts.adminLogoUpdated);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminLogoError,
+        'error'
+      );
+    }
+  };
+
+  const handleDeleteAdminLogo = async () => {
+    if (!authSession || authSession.role !== 'admin') return;
+    try {
+      const res = await pmbApi.deleteAdminLogo(authSession.token);
+      setSiteConfig(res.siteConfig);
+      showToast(t.toasts.adminLogoRemoved);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminLogoError,
+        'error'
+      );
+    }
+  };
+
+  const handleSendNudgeEmails = async (payload: {
+    applicantIds: string[];
+    customNote?: string;
+  }) => {
+    if (!authSession || authSession.role !== 'admin') {
+      throw new Error('Unauthorized');
+    }
+    try {
+      const res = await pmbApi.adminSendNudgeEmails(authSession.token, payload);
+      if (Array.isArray(res.updatedApplicants) && res.updatedApplicants.length > 0) {
+        setApplicants((prev) => {
+          const map = new Map(res.updatedApplicants.map((item) => [item.id, item]));
+          return prev.map((existing) => map.get(existing.id) ?? existing);
+        });
+      }
+      setNotificationLogs(res.logs);
+      showToast(t.toasts.adminNudgeSent(res.loggedCount || res.sentCount));
+      return {
+        smtpConfigured: res.smtpConfigured,
+        sentCount: res.sentCount,
+        loggedCount: res.loggedCount,
+        logs: res.logs,
+        errors: res.errors,
+      };
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminNudgeError,
+        'error'
+      );
+      throw err;
+    }
+  };
+
   const handleConfirmReset = async () => {
     if (!authSession || authSession.role !== 'admin') return;
     try {
       const res = await pmbApi.adminResetDemo(authSession.token);
       setSiteConfig(res.siteConfig);
       setApplicants(res.applicants);
+      setNotificationLogs([]);
+      setNudgeModalOpen(false);
       setActiveAdminTab('home');
       setAdminVerificationFocus('all');
       setFocusedApplicantId(null);
@@ -954,14 +1161,19 @@ export default function App() {
 
   const handleExportAdminPdf = async () => {
     try {
-      const { downloadAdminApplicantsReportPdf } = await import(
-        './utils/pdfExport'
-      );
+      const [{ downloadAdminApplicantsReportPdf }, logoDataUrl] =
+        await Promise.all([
+          import('./utils/pdfExport'),
+          siteConfig.logoFileId
+            ? fetchPublicFileDataUrl(siteConfig.logoFileId)
+            : Promise.resolve(undefined),
+        ]);
       downloadAdminApplicantsReportPdf(
         applicants,
         lang === 'id' ? 'Semua Pendaftar' : 'All Applicants',
         siteConfig,
-        lang
+        lang,
+        logoDataUrl
       );
       showToast(t.toasts.adminPdfDownloaded);
     } catch {
@@ -975,7 +1187,7 @@ export default function App() {
 
   if (bootstrapping) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-600">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-600 dark:text-slate-300">
         <Loader2 className="w-7 h-7 animate-spin text-teal-600" aria-hidden="true" />
         <p className="text-xs font-medium">{t.common.loadingPortal}</p>
       </div>
@@ -994,7 +1206,7 @@ export default function App() {
           onClaimAdmin={handleClaimAdmin}
         />
       ) : (
-        <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
           <Sidebar
             activeRole={isAuthenticatedAdmin ? 'admin' : 'student'}
             activeTab={activeTab}
@@ -1010,6 +1222,7 @@ export default function App() {
             totalApplicants={applicants.length}
             pendingDocsCount={pendingDocsCount}
             pendingBillsCount={pendingBillsCount}
+            pendingGraduationCount={pendingGraduationCount}
             isOpen={mobileMenuOpen}
             onClose={() => setMobileMenuOpen(false)}
             onLogout={handleRequestLogout}
@@ -1053,6 +1266,7 @@ export default function App() {
                     <AdminHomeView
                       applicants={applicants}
                       siteConfig={siteConfig}
+                      onOpenEmailNudgeModal={() => setNudgeModalOpen(true)}
                       onNavigateAdmin={(tab, options) => {
                         setActiveAdminTab(tab);
                         if (options?.verificationFocus) {
@@ -1080,7 +1294,9 @@ export default function App() {
                       onVerifyAllDocs={handleAdminVerifyAllDocs}
                       onVerifyFinanceBill={handleAdminVerifyFinanceBill}
                       onSetFileSelection={handleAdminSetFileSelection}
+                      onSetOfflineCbt={handleAdminSetOfflineCbt}
                       onSetGraduationStatus={handleAdminSetGraduationStatus}
+                      onOpenEmailNudgeModal={() => setNudgeModalOpen(true)}
                       onPreviewDoc={(doc, studentName) =>
                         handlePreviewDoc(
                           doc,
@@ -1108,6 +1324,7 @@ export default function App() {
                       onVerifyFinanceBill={handleAdminVerifyFinanceBill}
                       onRejectFinanceBill={handleAdminRejectFinanceBill}
                       onSetFileSelection={handleAdminSetFileSelection}
+                      onOpenEmailNudgeModal={() => setNudgeModalOpen(true)}
                       onPreviewDoc={(doc, studentName) =>
                         handlePreviewDoc(
                           doc,
@@ -1123,11 +1340,25 @@ export default function App() {
                     />
                   )}
 
+                  {activeAdminTab === 'graduation' && (
+                    <AdminTestGraduationTab
+                      applicants={applicants}
+                      siteConfig={siteConfig}
+                      onSetOfflineCbt={handleAdminSetOfflineCbt}
+                      onSetGraduationStatus={handleAdminSetGraduationStatus}
+                      onEditApplicant={(app) => {
+                        setFocusedApplicantId(app.id);
+                        setActiveAdminTab('applicants');
+                      }}
+                    />
+                  )}
+
                   {activeAdminTab === 'announcements' && (
                     <AdminAnnouncementsTab
                       announcements={siteConfig.announcements}
                       institutionShortName={siteConfig.institutionShortName}
                       onUpdateAnnouncements={handleAdminUpdateAnnouncements}
+                      onUploadPdf={handleUploadAnnouncementPdf}
                     />
                   )}
 
@@ -1144,8 +1375,12 @@ export default function App() {
                   {activeAdminTab === 'settings' && (
                     <AdminSettingsTab
                       siteConfig={siteConfig}
+                      authToken={authSession.token}
                       onSaveSettings={handleAdminSaveSettings}
+                      onUploadLogo={handleUploadAdminLogo}
+                      onDeleteLogo={handleDeleteAdminLogo}
                       onRequestReset={() => setResetModalOpen(true)}
+                      onNotify={showToast}
                     />
                   )}
                 </Suspense>
@@ -1158,6 +1393,8 @@ export default function App() {
                         applicant={loggedInStudent}
                         siteConfig={siteConfig}
                         metrics={studentMetrics}
+                        notificationLogs={notificationLogs}
+                        activityLogs={studentActivityLogs}
                         onNavigate={navigateStudentTab}
                         onOpenCardModal={() => navigateStudentTab('cetakkartu')}
                         onDownloadCardPdf={handleDownloadActiveCardPdf}
@@ -1259,6 +1496,24 @@ export default function App() {
         onConfirm={handleConfirmReset}
         onCancel={() => setResetModalOpen(false)}
       />
+
+      {isAuthenticatedAdmin && authSession?.role === 'admin' && (
+        <Suspense fallback={null}>
+          <AdminEmailNudgeModal
+            isOpen={nudgeModalOpen}
+            applicants={applicants}
+            siteConfig={siteConfig}
+            logs={notificationLogs}
+            authToken={authSession.token}
+            onSendNudge={handleSendNudgeEmails}
+            onOpenSmtpSettings={() => {
+              setNudgeModalOpen(false);
+              setActiveAdminTab('settings');
+            }}
+            onClose={() => setNudgeModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       <UnsavedChangesModal
         isOpen={pendingNav !== null}

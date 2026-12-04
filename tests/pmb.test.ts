@@ -5,10 +5,13 @@ import {
   getFileSelectionLabel,
   getGraduationLabel,
   getGraduationYearOptions,
+  getOfflineCbtLabel,
   isValidIndonesianPhone,
   normalizeIndonesianPhone,
   parseIndonesianDate,
+  parseIndonesianTimestamp,
 } from '../src/utils/metrics.ts';
+import { buildStudentActivityFeed } from '../src/utils/activityFeed.ts';
 import {
   DEFAULT_APPLICANTS_SEED,
   DEFAULT_SITE_CONFIG,
@@ -24,6 +27,7 @@ import {
   translateDocumentField,
   translateFinanceField,
   translateGender,
+  translateLoginFlowSteps,
   translateProdi,
   translateReligion,
   translateSiteConfigText,
@@ -92,7 +96,7 @@ describe('PMB Domain Metrics & Two-Stage Step Progression', () => {
     assert.equal(mFail.currentStep, 4);
   });
 
-  it('computes step 5 and unlocks Participant Card when Seleksi Berkas passes', () => {
+  it('computes step 5 for Offline CBT and step 6 after Offline CBT / graduation completion', () => {
     const app = structuredClone(DEFAULT_APPLICANTS_SEED[4]);
     app.documents = createBaseDocuments(
       'verified_all',
@@ -104,6 +108,7 @@ describe('PMB Domain Metrics & Two-Stage Step Progression', () => {
       DEFAULT_SITE_CONFIG.financeTemplates
     );
     app.fileSelectionStatus = 'lulus_berkas';
+    app.offlineCbtStatus = 'belum_tes';
     app.graduationStatus = 'dalam_proses';
     const m = computeMetrics(app);
     assert.equal(m.isAllRequirementsComplete, true);
@@ -111,18 +116,41 @@ describe('PMB Domain Metrics & Two-Stage Step Progression', () => {
     assert.equal(m.isCardUnlocked, true);
     assert.equal(m.currentStep, 5);
 
+    app.offlineCbtStatus = 'lulus_tes';
+    const mTested = computeMetrics(app);
+    assert.equal(mTested.isCardUnlocked, true);
+    assert.equal(mTested.currentStep, 6);
+
+    app.offlineCbtStatus = 'belum_tes';
     app.graduationStatus = 'lulus';
     const mGrad = computeMetrics(app);
     assert.equal(mGrad.isCardUnlocked, true);
-    assert.equal(mGrad.currentStep, 5);
+    assert.equal(mGrad.currentStep, 6);
   });
 
-  it('formats Seleksi Berkas labels in Indonesian', () => {
+  it('formats Seleksi Berkas and Offline CBT labels across languages', () => {
     assert.equal(getFileSelectionLabel('dalam_proses'), 'Menunggu Seleksi Berkas');
     assert.equal(getFileSelectionLabel('lulus_berkas'), 'Lulus Seleksi Berkas');
     assert.equal(
       getFileSelectionLabel('tidak_lulus_berkas'),
       'Tidak Lulus Seleksi Berkas'
+    );
+
+    assert.equal(
+      getOfflineCbtLabel('belum_tes', 'id'),
+      'Belum Mengikuti Tes (Offline)'
+    );
+    assert.equal(
+      getOfflineCbtLabel('lulus_tes', 'id'),
+      'Sudah Tes · Lulus Tes CBT'
+    );
+    assert.equal(
+      getOfflineCbtLabel('tidak_lulus_tes', 'en'),
+      'Tested · Did Not Pass CBT'
+    );
+    assert.equal(
+      getOfflineCbtLabel('lulus_tes', 'zh'),
+      '已参加线下机考 · 通过'
     );
   });
 });
@@ -295,6 +323,25 @@ describe('Multilingual i18n Dictionaries, Domain Translators & PDF Fallback', ()
       translateSiteConfigText('loginHeadline', 'Custom Portal Title', 'en'),
       'Custom Portal Title'
     );
+
+    const enSteps = translateLoginFlowSteps(DEFAULT_SITE_CONFIG.loginFlowSteps, 'en');
+    assert.equal(enSteps.length, 5);
+    assert.match(enSteps[4], /Offline CBT/);
+
+    const zhSteps = translateLoginFlowSteps(DEFAULT_SITE_CONFIG.loginFlowSteps, 'zh');
+    assert.equal(zhSteps.length, 5);
+    assert.match(zhSteps[4], /线下机考/);
+
+    const customSteps = [
+      'Custom step one',
+      ...(DEFAULT_SITE_CONFIG.loginFlowSteps ?? []).slice(1),
+    ];
+    const translatedCustom = translateLoginFlowSteps(customSteps, 'en');
+    assert.equal(translatedCustom[0], 'Custom step one');
+    assert.equal(
+      translatedCustom[1],
+      'Complete biodata, select a study program & upload documents'
+    );
   });
 
   it('resolves PDF export language safely to Latin scripts (id or en fallback for zh)', () => {
@@ -309,5 +356,79 @@ describe('Multilingual i18n Dictionaries, Domain Translators & PDF Fallback', ()
     const idCopy = getPdfCopy('id');
     assert.equal(idCopy.pdfLang, 'id');
     assert.equal(idCopy.cardTitle, 'KARTU PESERTA & BUKTI KELENGKAPAN PMB');
+  });
+
+  it('builds chronological student-scoped activity feed across id, en, and zh', () => {
+    const parsedWithDot = parseIndonesianTimestamp('12 Mei 2026, 09.30');
+    const parsedWithColon = parseIndonesianTimestamp('12 Mei 2026, 10:15');
+    assert.ok(parsedWithColon > parsedWithDot);
+
+    const student = structuredClone(DEFAULT_APPLICANTS_SEED[4]);
+    const otherStudentId = DEFAULT_APPLICANTS_SEED[0].id;
+    student.registeredAt = '01 Mei 2026, 08:00';
+    student.fileSelectionUpdatedAt = undefined;
+    student.offlineCbtStatus = 'belum_tes';
+    student.offlineCbtUpdatedAt = undefined;
+    student.documents[0].status = 'verified';
+    student.documents[0].verifiedAt = '10 Mei 2026, 09:00';
+    student.finances[0].status = 'paid';
+    student.finances[0].paidAt = '10 Mei 2026, 08:00';
+    student.finances[0].verifiedAt = '11 Mei 2026, 14:20';
+
+    const logs = [
+      {
+        id: 'nudge-own',
+        applicantId: student.id,
+        recipientName: student.student.fullName,
+        recipientEmail: student.student.email,
+        registrationNumber: student.registrationNumber,
+        reason: '1 dokumen belum diunggah',
+        subject: 'Pengingat Kelengkapan PMB',
+        sentAt: '12 Mei 2026, 11:00',
+        deliveryMode: 'recorded' as const,
+      },
+      {
+        id: 'nudge-other',
+        applicantId: otherStudentId,
+        recipientName: 'Other Applicant',
+        recipientEmail: 'other@example.com',
+        registrationNumber: 'PMB-OTHER',
+        reason: 'Should never leak',
+        subject: 'Pengingat Kelengkapan PMB',
+        sentAt: '13 Mei 2026, 12:00',
+        deliveryMode: 'smtp' as const,
+      },
+    ];
+
+    const actLogs = [
+      {
+        id: 'act-nudge-dup',
+        applicantId: student.id,
+        type: 'email_nudge' as const,
+        timestamp: '12 Mei 2026, 11:00',
+        occurredAtIso: '2026-05-12T11:00:00.000Z',
+        detail: '1 dokumen belum diunggah',
+        deliveryMode: 'recorded' as const,
+      },
+      {
+        id: 'act-other-doc',
+        applicantId: otherStudentId,
+        type: 'document_rejected' as const,
+        timestamp: '13 Mei 2026, 15:00',
+        occurredAtIso: '2026-05-13T15:00:00.000Z',
+        entityId: 'ktp',
+      },
+    ];
+
+    const feedEn = buildStudentActivityFeed(student, logs, actLogs, 'en', enDict);
+    assert.equal(feedEn.some((e) => e.id === 'nudge-other' || e.id === 'act-other-doc'), false);
+    assert.equal(feedEn.filter((e) => e.type === 'email_nudge').length, 1);
+    assert.equal(feedEn[0].type, 'email_nudge');
+    assert.ok(feedEn.some((e) => e.title === 'Document verified'));
+    assert.ok(feedEn.some((e) => e.title === 'Payment received'));
+
+    const feedZh = buildStudentActivityFeed(student, logs, actLogs, 'zh', zhDict);
+    assert.ok(feedZh.some((e) => e.title === '材料已审核通过'));
+    assert.ok(feedZh.some((e) => e.title === '已收到付款'));
   });
 });

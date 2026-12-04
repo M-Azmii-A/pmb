@@ -8,11 +8,15 @@ interface StatusLabelProps {
 }
 
 const STYLES: Record<StatusKind, string> = {
-  success: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-  warning: 'text-amber-700 bg-amber-50 border-amber-200',
-  danger: 'text-red-700 bg-red-50 border-red-200',
-  info: 'text-blue-700 bg-blue-50 border-blue-200',
-  muted: 'text-slate-600 bg-slate-100 border-slate-200',
+  success:
+    'text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/60 dark:border-emerald-800',
+  warning:
+    'text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-950/60 dark:border-amber-800',
+  danger:
+    'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950/60 dark:border-red-800',
+  info: 'text-blue-700 bg-blue-50 border-blue-200 dark:text-blue-300 dark:bg-blue-950/60 dark:border-blue-800',
+  muted:
+    'text-slate-600 bg-slate-100 border-slate-200 dark:text-slate-300 dark:bg-slate-800 dark:border-slate-700',
 };
 
 export function StatusLabel({ kind, label }: StatusLabelProps) {

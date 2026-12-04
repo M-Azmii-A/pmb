@@ -16,6 +16,7 @@ import {
   Home,
   CreditCard,
   FileText,
+  GraduationCap,
 } from 'lucide-react';
 import {
   AdmissionMetrics,
@@ -25,6 +26,7 @@ import {
   UserRole,
 } from '../types/pmb';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getPublicFileUrl } from '../utils/api';
 
 interface SidebarProps {
   activeRole: UserRole;
@@ -41,6 +43,7 @@ interface SidebarProps {
   totalApplicants: number;
   pendingDocsCount?: number;
   pendingBillsCount?: number;
+  pendingGraduationCount?: number;
   isOpen: boolean;
   onClose: () => void;
   onLogout: () => void;
@@ -72,6 +75,7 @@ export function Sidebar({
   totalApplicants,
   pendingDocsCount = 0,
   pendingBillsCount = 0,
+  pendingGraduationCount = 0,
   isOpen,
   onClose,
   onLogout,
@@ -79,6 +83,9 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useLanguage();
   const isAdmin = activeRole === 'admin';
+  const logoUrl = siteConfig.logoFileId
+    ? getPublicFileUrl(siteConfig.logoFileId)
+    : undefined;
 
   const adminSections: {
     heading: string;
@@ -122,6 +129,14 @@ export function Sidebar({
           badge: pendingBillsCount,
           activeMatch:
             activeAdminTab === 'verification' && verificationFocus === 'payments',
+        },
+        {
+          id: 'nav-graduation',
+          tab: 'graduation',
+          label: t.sidebar.adminNav.graduation,
+          icon: GraduationCap,
+          badge: pendingGraduationCount,
+          activeMatch: activeAdminTab === 'graduation',
         },
       ],
     },
@@ -168,35 +183,49 @@ export function Sidebar({
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } ${
           isAdmin
-            ? 'bg-white text-slate-800 border-r border-slate-200'
-            : 'bg-slate-900 text-slate-100 border-r border-slate-800'
+            ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-r border-slate-200 dark:border-slate-800'
+            : 'bg-slate-900 dark:bg-slate-950 text-slate-100 border-r border-slate-800'
         }`}
       >
         {/* Brand Header */}
         <div
           className={`px-5 py-5 flex items-center justify-between gap-3 ${
-            isAdmin ? 'border-b border-slate-100' : 'border-b border-slate-800'
+            isAdmin
+              ? 'border-b border-slate-100 dark:border-slate-800'
+              : 'border-b border-slate-800'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 ${
-                isAdmin ? 'bg-blue-600' : 'bg-teal-600'
-              }`}
-            >
-              <HeartPulse className="w-5 h-5" aria-hidden="true" />
-            </div>
+            {logoUrl ? (
+              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src={logoUrl}
+                  alt={siteConfig.institutionShortName}
+                  className="w-full h-full object-contain p-1"
+                />
+              </div>
+            ) : (
+              <div
+                className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 ${
+                  isAdmin ? 'bg-blue-600' : 'bg-teal-600'
+                }`}
+              >
+                <HeartPulse className="w-5 h-5" aria-hidden="true" />
+              </div>
+            )}
             <div className="min-w-0">
               <div
                 className={`font-display font-bold text-[15px] tracking-tight truncate ${
-                  isAdmin ? 'text-slate-900' : 'text-white'
+                  isAdmin ? 'text-slate-900 dark:text-white' : 'text-white'
                 }`}
               >
                 {siteConfig.institutionShortName}
               </div>
               <div
                 className={`text-[11px] truncate ${
-                  isAdmin ? 'text-slate-500' : 'text-slate-400'
+                  isAdmin
+                    ? 'text-slate-500 dark:text-slate-400'
+                    : 'text-slate-400'
                 }`}
               >
                 {isAdmin
@@ -211,7 +240,7 @@ export function Sidebar({
             onClick={onClose}
             className={`lg:hidden p-1.5 rounded-md ${
               isAdmin
-                ? 'text-slate-400 hover:text-slate-800 hover:bg-slate-100'
+                ? 'text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
             aria-label={t.sidebar.closeMenuAria}
@@ -237,7 +266,7 @@ export function Sidebar({
               } else if (item.id === 'keuangan') {
                 metaText = `${metrics.paidRequiredBillsCount}/${metrics.requiredBillsCount}`;
               } else if (item.id === 'progres') {
-                metaText = `${metrics.currentStep}/5`;
+                metaText = `${metrics.currentStep}/6`;
               } else if (item.id === 'pengumuman') {
                 metaText = `${siteConfig.announcements.length}`;
               }
@@ -290,7 +319,7 @@ export function Sidebar({
                 className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                   activeAdminTab === 'home'
                     ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-100'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -300,7 +329,7 @@ export function Sidebar({
 
             {adminSections.map((section) => (
               <div key={section.heading} className="space-y-1.5">
-                <div className="px-3 text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
+                <div className="px-3 text-[10px] font-bold tracking-[0.12em] text-slate-400 dark:text-slate-500 uppercase">
                   {section.heading}
                 </div>
                 <div className="space-y-0.5">
@@ -316,14 +345,16 @@ export function Sidebar({
                         }}
                         className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
                           item.activeMatch
-                            ? 'bg-blue-50 text-blue-700 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              item.activeMatch ? 'text-blue-600' : 'text-slate-400'
+                              item.activeMatch
+                                ? 'text-blue-600 dark:text-blue-400'
+                                : 'text-slate-400 dark:text-slate-500'
                             }`}
                             aria-hidden="true"
                           />
@@ -346,9 +377,9 @@ export function Sidebar({
 
         {/* Footer */}
         {isAdmin ? (
-          <div className="p-4 border-t border-slate-100 space-y-2.5 bg-gradient-to-b from-white to-teal-50/50">
-            <div className="rounded-xl bg-teal-50/70 border border-teal-100 px-3.5 py-3 text-center">
-              <p className="text-[11px] italic font-medium text-teal-900 leading-relaxed">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 bg-gradient-to-b from-white to-teal-50/50 dark:from-slate-900 dark:to-slate-900">
+            <div className="rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-100 dark:border-teal-900/60 px-3.5 py-3 text-center">
+              <p className="text-[11px] italic font-medium text-teal-900 dark:text-teal-200 leading-relaxed">
                 {t.sidebar.adminQuote}
               </p>
             </div>
@@ -359,7 +390,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t.sidebar.logoutShort}</span>
@@ -368,7 +399,7 @@ export function Sidebar({
                 <button
                   type="button"
                   onClick={onRequestReset}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium transition-colors"
+                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.common.reset}</span>

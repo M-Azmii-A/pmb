@@ -4,6 +4,7 @@ import type {
   ApplicantRecord,
   FileSelectionStatus,
   Language,
+  OfflineCbtStatus,
 } from '../types/pmb.ts';
 
 export function computeMetrics(applicant: ApplicantRecord): AdmissionMetrics {
@@ -53,6 +54,9 @@ export function computeMetrics(applicant: ApplicantRecord): AdmissionMetrics {
   const isFileSelectionFailed = fileSelectionStatus === 'tidak_lulus_berkas';
   const isCardUnlocked = isAllRequirementsComplete && isFileSelectionPassed;
 
+  const offlineCbtStatus: OfflineCbtStatus =
+    applicant.offlineCbtStatus ?? 'belum_tes';
+
   let currentStep = 2;
   if (!isDataComplete || !isDocsVerified) {
     currentStep = 2;
@@ -60,8 +64,13 @@ export function computeMetrics(applicant: ApplicantRecord): AdmissionMetrics {
     currentStep = 3;
   } else if (!isFileSelectionPassed) {
     currentStep = 4;
-  } else {
+  } else if (
+    offlineCbtStatus === 'belum_tes' &&
+    applicant.graduationStatus === 'dalam_proses'
+  ) {
     currentStep = 5;
+  } else {
+    currentStep = 6;
   }
 
   return {
@@ -181,6 +190,47 @@ export function parseIndonesianDate(raw: string): Date | null {
   return null;
 }
 
+export function parseIndonesianTimestamp(raw?: string): number {
+  if (!raw || typeof raw !== 'string') return 0;
+  const trimmed = raw.trim();
+  if (!trimmed) return 0;
+
+  if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
+    const isoMs = Date.parse(trimmed);
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+
+  const [datePartRaw, timePartRaw] = trimmed.split(',').map((s) => s.trim());
+  const dateParts = datePartRaw.toLowerCase().split(/\s+/);
+  if (dateParts.length === 3) {
+    const day = Number(dateParts[0]);
+    const month = INDONESIAN_MONTHS[dateParts[1]];
+    const year = Number(dateParts[2]);
+    if (
+      Number.isInteger(day) &&
+      day >= 1 &&
+      day <= 31 &&
+      month !== undefined &&
+      Number.isInteger(year) &&
+      year >= 2000
+    ) {
+      let hours = 0;
+      let minutes = 0;
+      if (timePartRaw) {
+        const timeMatch = timePartRaw.match(/^(\d{1,2})[:.](\d{2})/);
+        if (timeMatch) {
+          hours = Math.min(23, Math.max(0, Number(timeMatch[1])));
+          minutes = Math.min(59, Math.max(0, Number(timeMatch[2])));
+        }
+      }
+      return new Date(year, month, day, hours, minutes, 0).getTime();
+    }
+  }
+
+  const fallbackDate = parseIndonesianDate(trimmed);
+  return fallbackDate ? fallbackDate.getTime() : 0;
+}
+
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -228,6 +278,25 @@ export function getFileSelectionLabel(
   if (status === 'lulus_berkas') return 'Lulus Seleksi Berkas';
   if (status === 'tidak_lulus_berkas') return 'Tidak Lulus Seleksi Berkas';
   return 'Menunggu Seleksi Berkas';
+}
+
+export function getOfflineCbtLabel(
+  status?: OfflineCbtStatus,
+  lang: Language = 'id'
+): string {
+  if (lang === 'en') {
+    if (status === 'lulus_tes') return 'Tested · Passed Offline CBT';
+    if (status === 'tidak_lulus_tes') return 'Tested · Did Not Pass CBT';
+    return 'Not Yet Tested (Offline)';
+  }
+  if (lang === 'zh') {
+    if (status === 'lulus_tes') return '已参加线下机考 · 通过';
+    if (status === 'tidak_lulus_tes') return '已参加线下机考 · 未通过';
+    return '尚未参加线下测试';
+  }
+  if (status === 'lulus_tes') return 'Sudah Tes · Lulus Tes CBT';
+  if (status === 'tidak_lulus_tes') return 'Sudah Tes · Tidak Lulus Tes CBT';
+  return 'Belum Mengikuti Tes (Offline)';
 }
 
 export function getGraduationLabel(

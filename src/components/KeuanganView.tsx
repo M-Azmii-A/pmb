@@ -20,6 +20,11 @@ import { formatRupiah } from '../utils/metrics';
 import { StatusLabel } from './StatusLabel';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateFinanceField } from '../i18n/domainLabels';
+import {
+  MotionCard,
+  MotionSection,
+  WordRevealHeading,
+} from './motion/MotionPrimitives';
 
 interface KeuanganViewProps {
   finances: FinanceItem[];
@@ -147,13 +152,19 @@ export function KeuanganView({
   return (
     <div className="space-y-6">
       {/* Header & Summary Card */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <MotionCard
+        index={0}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-slate-900">
-              {t.keuangan.title}
-            </h2>
-            <p className="text-sm text-slate-600">
+            <WordRevealHeading
+              as="h2"
+              text={t.keuangan.title}
+              className="font-display text-xl font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {t.keuangan.subtitle(siteConfig.institutionShortName)}
             </p>
           </div>
@@ -161,45 +172,67 @@ export function KeuanganView({
 
         {/* 4-Column Finance KPI Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-1">
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-xs text-slate-500">{t.keuangan.kpiCardReqTitle}</div>
-            <div className="font-display text-lg font-bold text-slate-900 tabular-nums">
+          <MotionCard
+            index={0}
+            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1"
+          >
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {t.keuangan.kpiCardReqTitle}
+            </div>
+            <div className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
               {formatRupiah(metrics.totalRequiredAmount)}
             </div>
-            <div className="text-xs text-slate-500 tabular-nums">
+            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {t.keuangan.kpiBillsPaidMeta(
                 metrics.paidRequiredBillsCount,
                 metrics.requiredBillsCount
               )}
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-xs text-slate-500">{t.keuangan.kpiRemainingTitle}</div>
+          <MotionCard
+            index={1}
+            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1"
+          >
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {t.keuangan.kpiRemainingTitle}
+            </div>
             <div
               className={`font-display text-lg font-bold tabular-nums ${
-                remainingRequired === 0 ? 'text-emerald-700' : 'text-amber-700'
+                remainingRequired === 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-400'
               }`}
             >
               {formatRupiah(remainingRequired)}
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {remainingRequired === 0 ? t.keuangan.kpiAllCleared : t.keuangan.kpiPaySoon}
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-xs text-slate-500">{t.keuangan.kpiTotalPaidTitle}</div>
-            <div className="font-display text-lg font-bold text-slate-900 tabular-nums">
+          <MotionCard
+            index={2}
+            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1"
+          >
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {t.keuangan.kpiTotalPaidTitle}
+            </div>
+            <div className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
               {formatRupiah(totalPaidAll)}
             </div>
-            <div className="text-xs text-slate-500 tabular-nums">
+            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {t.keuangan.kpiOutOfTotal(formatRupiah(totalAllBills))}
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
-            <div className="text-xs text-slate-500">{t.keuangan.kpiAdminStatusTitle}</div>
+          <MotionCard
+            index={3}
+            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1.5"
+          >
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {t.keuangan.kpiAdminStatusTitle}
+            </div>
             <div>
               <StatusLabel
                 kind={
@@ -218,61 +251,68 @@ export function KeuanganView({
                 }
               />
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {t.keuangan.kpiAdminSub}
             </div>
-          </div>
+          </MotionCard>
         </div>
 
         {uploadError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800"
+            className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-200"
           >
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{uploadError}</span>
           </div>
         )}
-      </div>
+      </MotionCard>
 
       {/* Official Destination Bank Accounts Directory */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+      <MotionSection
+        index={1}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Landmark className="w-4 h-4 text-teal-600 shrink-0" aria-hidden="true" />
+            <Landmark className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
             <div>
-              <h3 className="font-display text-sm font-bold text-slate-900">
-                {t.keuangan.accountsHeading(siteConfig.institutionShortName)}
-              </h3>
-              <p className="text-xs text-slate-500">
+              <WordRevealHeading
+                as="h3"
+                text={t.keuangan.accountsHeading(siteConfig.institutionShortName)}
+                className="font-display text-sm font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t.keuangan.accountsSub}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="divide-y divide-slate-200 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:divide-x">
+        <div className="divide-y divide-slate-200 dark:divide-slate-800 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:divide-x">
           {accounts.map((acc) => {
             const copyId = `dir-${acc.id}`;
             return (
               <div key={acc.id} className="p-4 sm:p-5 space-y-1.5">
-                <div className="text-xs font-bold text-slate-900 truncate">
+                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                   {acc.bankName}
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-semibold text-teal-700 tabular-nums truncate">
+                  <span className="font-mono text-sm font-semibold text-teal-700 dark:text-teal-400 tabular-nums truncate">
                     {acc.accountNumber}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopyText(copyId, acc.accountNumber)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-teal-700 shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 shrink-0"
                     title={t.keuangan.copyAccountTitle(acc.bankName)}
                   >
                     {copiedKey === copyId ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                        <span className="text-emerald-700">{t.common.copied}</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          {t.common.copied}
+                        </span>
                       </>
                     ) : (
                       <>
@@ -282,11 +322,11 @@ export function KeuanganView({
                     )}
                   </button>
                 </div>
-                <div className="text-xs text-slate-600 truncate">
+                <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
                   {t.keuangan.accountHolderPrefix} {acc.accountHolder}
                 </div>
                 {acc.note && (
-                  <div className="text-[11px] text-slate-400 truncate">
+                  <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                     {acc.note}
                   </div>
                 )}
@@ -294,10 +334,14 @@ export function KeuanganView({
             );
           })}
         </div>
-      </section>
+      </MotionSection>
 
       {/* Invoices List */}
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+      <MotionCard
+        index={2}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800"
+      >
         {finances.map((bill) => {
           const isLockedDaftarUlang =
             bill.category === 'daftar_ulang' && graduationStatus !== 'lulus';
@@ -329,10 +373,10 @@ export function KeuanganView({
                   <div
                     className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
                       bill.status === 'paid'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
                         : bill.status === 'pending'
-                          ? 'bg-amber-50 border-amber-200 text-amber-700'
-                          : 'bg-slate-50 border-slate-200 text-slate-600'
+                          ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     <Wallet className="w-5 h-5" aria-hidden="true" />
@@ -340,15 +384,17 @@ export function KeuanganView({
 
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-base font-bold text-slate-900">
+                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                         {billTitle}
                       </h3>
-                      <span className="text-slate-300" aria-hidden="true">
+                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                         ·
                       </span>
                       <span
                         className={`text-xs font-medium ${
-                          bill.requiredForCard ? 'text-teal-700' : 'text-slate-500'
+                          bill.requiredForCard
+                            ? 'text-teal-700 dark:text-teal-400'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {bill.requiredForCard
@@ -357,30 +403,30 @@ export function KeuanganView({
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                       {billDesc}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         {t.keuangan.dueDatePrefix}{' '}
-                        <strong className="text-slate-700 tabular-nums">
+                        <strong className="text-slate-700 dark:text-slate-200 tabular-nums">
                           {bill.dueDate}
                         </strong>
                       </span>
-                      <span className="text-slate-300" aria-hidden="true">
+                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                         ·
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <Landmark className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                         <span>{t.keuangan.vaPrefix}</span>
-                        <span className="font-mono font-medium text-slate-800 tabular-nums">
+                        <span className="font-mono font-medium text-slate-800 dark:text-slate-200 tabular-nums">
                           {bill.virtualAccount}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleCopyText(bill.id, bill.virtualAccount)}
-                          className="inline-flex items-center gap-1 text-teal-700 hover:text-teal-800 font-medium ml-1"
+                          className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 font-medium ml-1"
                           title={t.keuangan.copyVaTitle}
                         >
                           {copiedKey === bill.id ? (
@@ -401,7 +447,7 @@ export function KeuanganView({
                 </div>
 
                 <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0">
-                  <div className="font-display text-xl font-bold text-slate-900 tabular-nums">
+                  <div className="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {formatRupiah(bill.amount)}
                   </div>
                   <StatusLabel kind={statusProps.kind} label={statusProps.label} />
@@ -409,13 +455,13 @@ export function KeuanganView({
               </div>
 
               {/* Payment Controls */}
-              <div className="pt-3 border-t border-slate-100 space-y-3">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                 {bill.status === 'paid' ? (
                   <div className="flex flex-wrap items-center justify-between w-full gap-3">
-                    <div className="text-xs text-slate-600 tabular-nums space-y-0.5">
+                    <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums space-y-0.5">
                       <div>
                         {t.keuangan.paidVia}{' '}
-                        <strong className="text-slate-900">
+                        <strong className="text-slate-900 dark:text-white">
                           {bill.paymentMethod || 'Virtual Account'}
                         </strong>{' '}
                         {bill.paidAt ? `${t.keuangan.onDate} ${bill.paidAt}` : ''}
@@ -424,9 +470,9 @@ export function KeuanganView({
                           : ''}
                       </div>
                       {(bill.senderAccount || bill.senderName) && (
-                        <div className="text-slate-500">
+                        <div className="text-slate-500 dark:text-slate-400">
                           {t.keuangan.senderAccountLabel}{' '}
-                          <span className="font-mono text-slate-800">
+                          <span className="font-mono text-slate-800 dark:text-slate-200">
                             {bill.senderAccount || '-'}
                           </span>
                           {bill.senderName
@@ -440,7 +486,7 @@ export function KeuanganView({
                         <button
                           type="button"
                           onClick={() => onPreviewProof(bill)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200"
                         >
                           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>
@@ -451,9 +497,11 @@ export function KeuanganView({
                     </div>
                   </div>
                 ) : isLockedDaftarUlang ? (
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     {t.keuangan.reRegLockedNotice}{' '}
-                    <strong>{t.keuangan.reRegLockedBold}</strong>.
+                    <strong className="text-slate-700 dark:text-slate-200">
+                      {t.keuangan.reRegLockedBold}
+                    </strong>.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -461,7 +509,7 @@ export function KeuanganView({
                       <div className="space-y-1">
                         <label
                           htmlFor={`method-${bill.id}`}
-                          className="block text-[11px] font-semibold text-slate-600"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
                         >
                           {t.keuangan.methodLabel}
                         </label>
@@ -474,7 +522,7 @@ export function KeuanganView({
                               [bill.id]: e.target.value,
                             }))
                           }
-                          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:border-teal-600"
+                          className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-600"
                         >
                           {accounts.map((acc) => (
                             <option key={acc.id} value={acc.bankName}>
@@ -490,7 +538,7 @@ export function KeuanganView({
                       <div className="space-y-1">
                         <label
                           htmlFor={`sender-acc-${bill.id}`}
-                          className="block text-[11px] font-semibold text-slate-600"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
                         >
                           {t.keuangan.senderAccLabel}
                         </label>
@@ -505,14 +553,14 @@ export function KeuanganView({
                             }))
                           }
                           placeholder={t.keuangan.senderAccPlaceholder}
-                          className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600"
+                          className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600"
                         />
                       </div>
 
                       <div className="space-y-1">
                         <label
                           htmlFor={`sender-name-${bill.id}`}
-                          className="block text-[11px] font-semibold text-slate-600"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
                         >
                           {t.keuangan.senderNameLabel}
                         </label>
@@ -527,18 +575,18 @@ export function KeuanganView({
                             }))
                           }
                           placeholder={t.keuangan.senderNamePlaceholder}
-                          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600"
+                          className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600"
                         />
                       </div>
                     </div>
 
                     {matchedAccount && (
-                      <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2">
+                      <div className="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2">
                         <span>{t.keuangan.transferTo}</span>
-                        <strong className="text-slate-900">
+                        <strong className="text-slate-900 dark:text-white">
                           {matchedAccount.bankName}
                         </strong>
-                        <span className="font-mono font-semibold text-teal-700 tabular-nums">
+                        <span className="font-mono font-semibold text-teal-700 dark:text-teal-400 tabular-nums">
                           {matchedAccount.accountNumber}
                         </span>
                         <span>
@@ -553,7 +601,7 @@ export function KeuanganView({
                           <button
                             type="button"
                             onClick={() => onPreviewProof(bill)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs text-slate-700"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs text-slate-700 dark:text-slate-200"
                           >
                             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                             <span className="font-mono truncate max-w-[180px]">
@@ -574,7 +622,7 @@ export function KeuanganView({
                               currentSenderName.trim()
                             );
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold whitespace-nowrap transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold whitespace-nowrap transition-colors"
                         >
                           <Save className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t.keuangan.saveAccountBtn}</span>
@@ -600,7 +648,7 @@ export function KeuanganView({
             </div>
           );
         })}
-      </div>
+      </MotionCard>
 
       <input
         ref={fileInputRef}

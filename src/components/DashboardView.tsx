@@ -1,17 +1,26 @@
+import { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bell,
   Calendar,
   CheckCircle2,
   ChevronRight,
   Clock3,
+  CreditCard,
   FileDown,
+  FileText,
+  Mail,
+  Upload,
+  UserCheck,
   XCircle,
 } from 'lucide-react';
 import {
   AdmissionMetrics,
   AnnouncementItem,
   ApplicantRecord,
+  NotificationLogItem,
   SiteConfig,
+  StudentActivityLogItem,
   TabId,
 } from '../types/pmb';
 import {
@@ -19,6 +28,10 @@ import {
   getFileSelectionLabel,
   getGraduationLabel,
 } from '../utils/metrics';
+import {
+  ActivityFeedEntry,
+  buildStudentActivityFeed,
+} from '../utils/activityFeed';
 import { StatusLabel } from './StatusLabel';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
@@ -26,27 +39,97 @@ import {
   translateAnnouncementCategory,
   translateProdi,
 } from '../i18n/domainLabels';
+import {
+  MotionButtonCard,
+  MotionCard,
+  MotionSection,
+  WordRevealHeading,
+} from './motion/MotionPrimitives';
 
 interface DashboardViewProps {
   applicant: ApplicantRecord;
   siteConfig: SiteConfig;
   metrics: AdmissionMetrics;
+  notificationLogs?: NotificationLogItem[];
+  activityLogs?: StudentActivityLogItem[];
   onNavigate: (tab: TabId) => void;
   onOpenCardModal: () => void;
   onDownloadCardPdf: () => void;
   onOpenAnnouncementDetail: (item: AnnouncementItem) => void;
 }
 
+type ActivityFilterKey = 'all' | 'documents' | 'payments' | 'selection';
+
+function renderActivityIcon(entry: ActivityFeedEntry) {
+  if (entry.type === 'email_nudge') {
+    return <Mail className="w-4 h-4" aria-hidden="true" />;
+  }
+  if (entry.type === 'document_uploaded' || entry.type === 'payment_uploaded') {
+    return <Upload className="w-4 h-4" aria-hidden="true" />;
+  }
+  if (entry.type === 'payment_received') {
+    return <CreditCard className="w-4 h-4" aria-hidden="true" />;
+  }
+  if (entry.type === 'profile_updated' || entry.type === 'registration') {
+    return <UserCheck className="w-4 h-4" aria-hidden="true" />;
+  }
+  if (entry.tone === 'danger') {
+    return <XCircle className="w-4 h-4" aria-hidden="true" />;
+  }
+  if (entry.tone === 'warning') {
+    return <Clock3 className="w-4 h-4" aria-hidden="true" />;
+  }
+  return <CheckCircle2 className="w-4 h-4" aria-hidden="true" />;
+}
+
+function getToneIconClasses(tone: ActivityFeedEntry['tone']) {
+  switch (tone) {
+    case 'success':
+      return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800';
+    case 'warning':
+      return 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800';
+    case 'danger':
+      return 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800';
+    default:
+      return 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800';
+  }
+}
+
 export function DashboardView({
   applicant,
   siteConfig,
   metrics,
+  notificationLogs = [],
+  activityLogs = [],
   onNavigate,
   onOpenCardModal,
   onDownloadCardPdf,
   onOpenAnnouncementDetail,
 }: DashboardViewProps) {
   const { lang, t } = useLanguage();
+  const [activityFilter, setActivityFilter] = useState<ActivityFilterKey>('all');
+  const [showAllActivity, setShowAllActivity] = useState(false);
+
+  const activityEntries = useMemo(
+    () =>
+      buildStudentActivityFeed(
+        applicant,
+        notificationLogs,
+        activityLogs,
+        lang,
+        t
+      ),
+    [applicant, notificationLogs, activityLogs, lang, t]
+  );
+
+  const filteredActivity = useMemo(() => {
+    if (activityFilter === 'all') return activityEntries;
+    return activityEntries.filter((entry) => entry.category === activityFilter);
+  }, [activityEntries, activityFilter]);
+
+  const visibleActivity = showAllActivity
+    ? filteredActivity
+    : filteredActivity.slice(0, 6);
   const {
     student,
     registrationNumber,
@@ -245,7 +328,7 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl bg-slate-900 text-white p-6 sm:p-8 border border-slate-800">
+      <MotionSection className="rounded-xl bg-slate-900 text-white p-6 sm:p-8 border border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
@@ -258,11 +341,13 @@ export function DashboardView({
               <span>{displayProdi || t.studentDashboard.prodiUnselected}</span>
             </div>
 
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight [text-wrap:balance]">
-              {t.studentDashboard.welcomeHeading(
+            <WordRevealHeading
+              as="h2"
+              text={t.studentDashboard.welcomeHeading(
                 student.fullName || t.common.studentFallback
               )}
-            </h2>
+              className="font-display text-2xl sm:text-3xl font-bold tracking-tight [text-wrap:balance]"
+            />
 
             <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed">
               {heroDescription}
@@ -295,80 +380,92 @@ export function DashboardView({
             </div>
           </div>
         </div>
-      </section>
+      </MotionSection>
 
       <section
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
         aria-label={t.studentDashboard.kpi.summaryAria}
       >
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
-          <div className="text-xs font-medium text-slate-500">
+        <MotionCard
+          index={0}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.completionProgress}
           </div>
-          <div className="font-display text-3xl font-bold text-slate-900 tabular-nums">
+          <div className="font-display text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
             {metrics.overallPct}%
           </div>
-          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-teal-600 transition-all duration-300"
               style={{ width: `${metrics.overallPct}%` }}
             />
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
-          <div className="text-xs font-medium text-slate-500">
+        <MotionCard
+          index={1}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.dataAndDocs}
           </div>
-          <div className="font-display text-3xl font-bold text-slate-900 tabular-nums">
+          <div className="font-display text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
             {metrics.verifiedDocs}/{metrics.totalDocs}
           </div>
-          <div className="text-xs text-slate-500 tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {t.studentDashboard.kpi.dataDocsMeta(
               metrics.dataPct,
               metrics.uploadedDocs,
               metrics.totalDocs
             )}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
-          <div className="text-xs font-medium text-slate-500">
+        <MotionCard
+          index={2}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.registrationFinance}
           </div>
-          <div className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
             {formatRupiah(metrics.paidRequiredAmount)}
           </div>
-          <div className="text-xs text-slate-500 tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {t.studentDashboard.kpi.billsClearedMeta(
               metrics.paidRequiredBillsCount,
               metrics.requiredBillsCount
             )}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
-          <div className="text-xs font-medium text-slate-500">
+        <MotionCard
+          index={3}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.selectionStatus}
           </div>
           <div className="py-1">
             <StatusLabel kind={selectionBadge.kind} label={selectionBadge.label} />
           </div>
-          <div className="text-xs text-slate-500 truncate">
+          <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
             {getFileSelectionLabel(fileSelectionStatus, lang)}
           </div>
-        </div>
+        </MotionCard>
       </section>
 
       {fileSelectionStatus === 'tidak_lulus_berkas' && (
-        <section className="bg-red-50 border border-red-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <XCircle className="w-5 h-5 text-red-700 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
-              <div className="text-sm font-bold text-red-950">
+              <div className="text-sm font-bold text-red-950 dark:text-red-100">
                 {t.studentDashboard.failedBannerTitle}
               </div>
-              <div className="text-xs text-red-800">
+              <div className="text-xs text-red-800 dark:text-red-300">
                 {fileSelectionNote || t.studentDashboard.failedBannerDefaultNote}
               </div>
             </div>
@@ -377,7 +474,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={() => onNavigate('pengumuman')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-red-300 bg-white hover:bg-red-100 text-red-800 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 bg-white dark:bg-slate-900 hover:bg-red-100 dark:hover:bg-red-950 text-red-800 dark:text-red-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
           >
             <span>{t.studentDashboard.viewAnnouncementBtn}</span>
           </button>
@@ -385,14 +482,14 @@ export function DashboardView({
       )}
 
       {metrics.isCardUnlocked && graduationStatus !== 'lulus' && (
-        <section className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
-              <div className="text-sm font-bold text-emerald-950">
+              <div className="text-sm font-bold text-emerald-950 dark:text-emerald-100">
                 {t.studentDashboard.unlockedBannerTitle}
               </div>
-              <div className="text-xs text-emerald-800">
+              <div className="text-xs text-emerald-800 dark:text-emerald-300">
                 {t.studentDashboard.unlockedBannerDesc}
               </div>
             </div>
@@ -410,35 +507,41 @@ export function DashboardView({
       )}
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl">
-          <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between gap-4">
+        <MotionCard
+          index={0}
+          hoverLift={false}
+          className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl"
+        >
+          <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.studentDashboard.checklistTitle}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.studentDashboard.checklistTitle}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.studentDashboard.checklistSubtitle}
               </p>
             </div>
-            <span className="font-mono text-xs tabular-nums text-slate-500 shrink-0">
-              {t.common.stageOf(metrics.currentStep, 5)}
+            <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+              {t.common.stageOf(metrics.currentStep, 6)}
             </span>
           </div>
 
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {checklistTasks.map((task) => (
               <div
                 key={task.id}
-                className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
                   <div
                     className={`mt-0.5 shrink-0 ${
                       task.failed
-                        ? 'text-red-600'
+                        ? 'text-red-600 dark:text-red-400'
                         : task.done
-                          ? 'text-emerald-600'
-                          : 'text-amber-600'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
                     }`}
                   >
                     {task.failed ? (
@@ -450,10 +553,10 @@ export function DashboardView({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900">
+                    <div className="text-sm font-semibold text-slate-900 dark:text-white">
                       {task.title}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                       {task.detail}
                     </div>
                   </div>
@@ -464,7 +567,7 @@ export function DashboardView({
                   onClick={task.onClick}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ${
                     task.done || task.failed
-                      ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      ? 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
                       : 'bg-teal-600 text-white hover:bg-teal-700'
                   }`}
                 >
@@ -473,15 +576,21 @@ export function DashboardView({
               </div>
             ))}
           </div>
-        </div>
+        </MotionCard>
 
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl">
-          <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between gap-4">
+        <MotionCard
+          index={1}
+          hoverLift={false}
+          className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl"
+        >
+          <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.studentDashboard.announcementsTitle}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.studentDashboard.announcementsTitle}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.studentDashboard.announcementsSubtitle(
                   siteConfig.institutionShortName
                 )}
@@ -490,36 +599,43 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('pengumuman')}
-              className="text-xs font-semibold text-teal-700 hover:text-teal-800 whitespace-nowrap"
+              className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 whitespace-nowrap"
             >
               {t.studentDashboard.viewAllBtn}
             </button>
           </div>
 
-          <div className="divide-y divide-slate-200">
-            {siteConfig.announcements.slice(0, 3).map((item) => {
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+            {siteConfig.announcements.slice(0, 3).map((item, idx) => {
               const localized = translateAnnouncement(item, lang);
               return (
-                <button
+                <MotionButtonCard
                   key={item.id}
+                  index={idx}
                   type="button"
                   onClick={() => onOpenAnnouncementDetail(item)}
-                  className="w-full text-left px-6 py-4 space-y-1.5 hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 transition-colors group"
+                  className="w-full text-left px-6 py-4 space-y-1.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 transition-colors group"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 text-teal-700 font-medium tabular-nums min-w-0">
+                    <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 font-medium tabular-nums min-w-0">
                       <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{localized.date}</span>
                       {item.category && (
                         <>
-                          <span className="text-slate-300" aria-hidden="true">·</span>
-                          <span className="text-slate-500 truncate">
+                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                          <span className="text-slate-500 dark:text-slate-400 truncate">
                             {translateAnnouncementCategory(item.category, lang)}
                           </span>
                         </>
                       )}
+                      {item.pdfFileId && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-semibold">
+                          <FileText className="w-2.5 h-2.5" aria-hidden="true" />
+                          <span>PDF</span>
+                        </span>
+                      )}
                     </div>
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-teal-700 group-hover:text-teal-800 shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-teal-700 dark:text-teal-400 group-hover:text-teal-800 dark:group-hover:text-teal-300 shrink-0">
                       <span>{t.studentDashboard.readDetailBtn}</span>
                       <ChevronRight
                         className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
@@ -527,18 +643,161 @@ export function DashboardView({
                       />
                     </span>
                   </div>
-                  <h4 className="text-sm font-semibold text-slate-900 group-hover:text-teal-700 transition-colors">
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
                     {localized.title}
                   </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
                     {localized.description}
                   </p>
+                </MotionButtonCard>
+              );
+            })}
+          </div>
+        </MotionCard>
+      </section>
+
+      <MotionCard
+        index={2}
+        hoverLift={false}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl"
+      >
+        <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <WordRevealHeading
+              as="h3"
+              text={t.studentDashboard.activityFeed.title}
+              className="font-display text-base font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {t.studentDashboard.activityFeed.subtitle}
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={t.studentDashboard.activityFeed.title}
+            className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start lg:self-auto"
+          >
+            {(
+              [
+                ['all', t.studentDashboard.activityFeed.filters.all],
+                ['documents', t.studentDashboard.activityFeed.filters.documents],
+                ['payments', t.studentDashboard.activityFeed.filters.payments],
+                ['selection', t.studentDashboard.activityFeed.filters.selection],
+              ] as const
+            ).map(([key, label]) => {
+              const active = activityFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setActivityFilter(key);
+                    setShowAllActivity(false);
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {label}
                 </button>
               );
             })}
           </div>
         </div>
-      </section>
+
+        {activityEntries.length === 0 ? (
+          <div className="px-6 py-10 text-center space-y-2">
+            <div className="w-10 h-10 mx-auto rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+              <Bell className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              {t.studentDashboard.activityFeed.emptyAll}
+            </p>
+          </div>
+        ) : filteredActivity.length === 0 ? (
+          <div className="px-6 py-10 text-center space-y-3">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {t.studentDashboard.activityFeed.emptyFiltered}
+            </p>
+            <button
+              type="button"
+              onClick={() => setActivityFilter('all')}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+            >
+              {t.studentDashboard.activityFeed.resetFilterBtn}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              {visibleActivity.map((entry, idx) => (
+                <MotionButtonCard
+                  key={entry.id}
+                  index={idx}
+                  type="button"
+                  onClick={() => onNavigate(entry.targetTab)}
+                  className="w-full text-left px-6 py-4 flex items-start sm:items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 transition-colors group"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${getToneIconClasses(
+                        entry.tone
+                      )}`}
+                    >
+                      {renderActivityIcon(entry)}
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
+                        {entry.title}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <span>{entry.categoryLabel}</span>
+                        {entry.subtitle && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-slate-600 dark:text-slate-300 break-words">
+                              {entry.subtitle}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                      {entry.timestamp}
+                    </span>
+                    <ChevronRight
+                      className="w-4 h-4 text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400 group-hover:translate-x-0.5 transition-all"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </MotionButtonCard>
+              ))}
+            </div>
+
+            {filteredActivity.length > 6 && (
+              <div className="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAllActivity((prev) => !prev)}
+                  className="px-4 py-1.5 rounded-lg text-xs font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors"
+                >
+                  {showAllActivity
+                    ? t.studentDashboard.activityFeed.showLess
+                    : t.studentDashboard.activityFeed.showMore(filteredActivity.length)}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </MotionCard>
     </div>
   );
 }

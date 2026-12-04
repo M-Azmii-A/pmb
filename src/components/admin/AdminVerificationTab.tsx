@@ -9,6 +9,7 @@ import {
   Users,
   ShieldCheck,
   RotateCcw,
+  Mail,
 } from 'lucide-react';
 import {
   ApplicantRecord,
@@ -29,6 +30,11 @@ import {
   translateProdi,
 } from '../../i18n/domainLabels';
 import { StatusLabel } from '../StatusLabel';
+import {
+  MotionCard,
+  MotionSection,
+  WordRevealHeading,
+} from '../motion/MotionPrimitives';
 
 interface AdminVerificationTabProps {
   applicants: ApplicantRecord[];
@@ -48,6 +54,7 @@ interface AdminVerificationTabProps {
     status: FileSelectionStatus,
     fileSelectionNote?: string
   ) => void;
+  onOpenEmailNudgeModal?: () => void;
   onPreviewDoc: (doc: DocumentItem, studentName: string) => void;
   onPreviewPayment: (bill: FinanceItem, studentName: string) => void;
 }
@@ -65,6 +72,7 @@ export function AdminVerificationTab({
   onVerifyFinanceBill,
   onRejectFinanceBill,
   onSetFileSelection,
+  onOpenEmailNudgeModal,
   onPreviewDoc,
   onPreviewPayment,
 }: AdminVerificationTabProps) {
@@ -160,23 +168,39 @@ export function AdminVerificationTab({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <MotionCard
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-medium text-blue-700">
+          <div className="flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-400">
             <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
             <span>{t.adminVerification.eyebrow}</span>
           </div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
-            {t.adminVerification.title}
-          </h2>
-          <p className="text-sm text-slate-600">
+          <WordRevealHeading
+            as="h2"
+            text={t.adminVerification.title}
+            className="font-display text-xl font-bold text-slate-900 dark:text-white"
+          />
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {t.adminVerification.subtitle}
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {onOpenEmailNudgeModal && (
+            <button
+              type="button"
+              onClick={onOpenEmailNudgeModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-950/70 text-teal-800 dark:text-teal-200 text-xs font-semibold whitespace-nowrap transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t.adminNudge.openBtn}</span>
+            </button>
+          )}
+
           {onChangeFocusFilter && (
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
               {(
                 [
                   { id: 'all', label: t.adminVerification.filterAll },
@@ -196,8 +220,8 @@ export function AdminVerificationTab({
                   onClick={() => onChangeFocusFilter(opt.id)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                     focusFilter === opt.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -206,31 +230,36 @@ export function AdminVerificationTab({
             </div>
           )}
 
-          <div className="text-xs text-slate-600 tabular-nums shrink-0">
+          <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
             {t.adminVerification.pendingQueueLabel}{' '}
-            <strong className="font-mono text-slate-900">
+            <strong className="font-mono text-slate-900 dark:text-white">
               {t.adminVerification.itemsCount(pendingDocs.length + pendingBills.length)}
             </strong>
           </div>
         </div>
-      </div>
+      </MotionCard>
 
       {/* 01. Pending Document Verification Queue */}
       {(focusFilter === 'all' || focusFilter === 'docs') && (
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 space-y-3">
+        <MotionSection
+          index={1}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-display text-base font-bold text-slate-900">
-                  {t.adminVerification.sec1Title(pendingDocs.length)}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <WordRevealHeading
+                  as="h3"
+                  text={t.adminVerification.sec1Title(pendingDocs.length)}
+                  className="font-display text-base font-bold text-slate-900 dark:text-white"
+                />
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {t.adminVerification.sec1Sub}
                 </p>
               </div>
 
               <div
-                className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-auto"
+                className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start sm:self-auto"
                 role="tablist"
                 aria-label={t.adminVerification.sec1Title(pendingDocs.length)}
               >
@@ -241,8 +270,8 @@ export function AdminVerificationTab({
                   onClick={() => setDocGroupMode('by_section')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                     docGroupMode === 'by_section'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -255,8 +284,8 @@ export function AdminVerificationTab({
                   onClick={() => setDocGroupMode('by_applicant')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                     docGroupMode === 'by_applicant'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -278,8 +307,8 @@ export function AdminVerificationTab({
                   onClick={() => setSelectedDocSection('all')}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedDocSection === 'all'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900'
+                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {t.adminVerification.allSectionsTab(pendingDocs.length)}
@@ -293,10 +322,10 @@ export function AdminVerificationTab({
                     onClick={() => setSelectedDocSection(section.id)}
                     className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap tabular-nums transition-colors ${
                       selectedDocSection === section.id
-                        ? 'border-blue-600 bg-blue-50 text-blue-700'
+                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
                         : section.items.length > 0
-                          ? 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
-                          : 'border-slate-200 bg-slate-50 text-slate-400 hover:text-slate-700'
+                          ? 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-300'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                     }`}
                   >
                     {section.name} ({section.items.length})
@@ -307,29 +336,31 @@ export function AdminVerificationTab({
           </div>
 
           {docGroupMode === 'by_section' ? (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {visibleDocSections.map((section, idx) => (
-                <div key={section.id} className="bg-white">
-                  <div className="px-6 py-3 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div key={section.id} className="bg-white dark:bg-slate-900">
+                  <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <FileText
-                        className="w-4 h-4 text-blue-600 shrink-0"
+                        className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         {t.adminVerification.sectionBadge(
                           String(idx + 1).padStart(2, '0')
                         )}
                       </span>
-                      <span aria-hidden="true" className="text-slate-300">
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                         ·
                       </span>
-                      <h4 className="font-display text-sm font-bold text-slate-900">
+                      <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                         {section.name}
                       </h4>
                       <span
                         className={`text-xs font-medium ${
-                          section.required ? 'text-red-600' : 'text-slate-500'
+                          section.required
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         · {section.required ? t.common.required : t.common.optional}
@@ -339,7 +370,9 @@ export function AdminVerificationTab({
                     <div className="flex items-center gap-3 shrink-0">
                       <span
                         className={`font-mono text-xs tabular-nums font-semibold ${
-                          section.items.length > 0 ? 'text-amber-700' : 'text-emerald-700'
+                          section.items.length > 0
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
                         }`}
                       >
                         {section.items.length > 0
@@ -368,11 +401,11 @@ export function AdminVerificationTab({
                   </div>
 
                   {section.items.length === 0 ? (
-                    <div className="px-6 py-3.5 text-xs text-slate-500">
+                    <div className="px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400">
                       {t.adminVerification.emptySectionMsg(section.name)}
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
                       {section.items.map(({ applicant, doc }) => (
                         <div
                           key={`${applicant.id}-${doc.id}`}
@@ -380,30 +413,30 @@ export function AdminVerificationTab({
                         >
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-slate-900 text-sm">
+                              <span className="font-bold text-slate-900 dark:text-white text-sm">
                                 {applicant.student.fullName}
                               </span>
-                              <span className="font-mono text-slate-500 tabular-nums">
+                              <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                                 ({applicant.registrationNumber})
                               </span>
-                              <span aria-hidden="true" className="text-slate-300">
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                                 ·
                               </span>
-                              <span className="text-slate-600">
+                              <span className="text-slate-600 dark:text-slate-300">
                                 {translateProdi(applicant.student.prodi, lang)}
                               </span>
                             </div>
-                            <div className="text-slate-700 flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono text-blue-700">
+                            <div className="text-slate-700 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono text-blue-700 dark:text-blue-400">
                                 {doc.fileName}
                               </span>
                               {doc.fileSize && (
-                                <span className="text-slate-500 tabular-nums">
+                                <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                                   ({doc.fileSize})
                                 </span>
                               )}
                               {doc.uploadedAt && (
-                                <span className="text-slate-400">
+                                <span className="text-slate-400 dark:text-slate-500">
                                   · {t.adminVerification.uploadedPrefix} {doc.uploadedAt}
                                 </span>
                               )}
@@ -414,7 +447,7 @@ export function AdminVerificationTab({
                             <button
                               type="button"
                               onClick={() => onPreviewDoc(doc, applicant.student.fullName)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap"
                             >
                               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{t.common.preview}</span>
@@ -422,7 +455,7 @@ export function AdminVerificationTab({
                             <button
                               type="button"
                               onClick={() => onRejectDoc(applicant.id, doc.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 font-semibold whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 font-semibold whitespace-nowrap"
                             >
                               <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{t.adminVerification.rejectBtn}</span>
@@ -444,32 +477,32 @@ export function AdminVerificationTab({
               ))}
             </div>
           ) : (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {applicantDocGroups.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">
+                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                   {t.adminVerification.allDocsDoneMsg}
                 </div>
               ) : (
                 applicantDocGroups.map(({ applicant, items }) => (
-                  <div key={applicant.id} className="bg-white">
-                    <div className="px-6 py-3 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div key={applicant.id} className="bg-white dark:bg-slate-900">
+                    <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-display text-sm font-bold text-slate-900">
+                        <span className="font-display text-sm font-bold text-slate-900 dark:text-white">
                           {applicant.student.fullName}
                         </span>
-                        <span className="font-mono text-slate-500 tabular-nums">
+                        <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                           ({applicant.registrationNumber})
                         </span>
-                        <span aria-hidden="true" className="text-slate-300">
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                           ·
                         </span>
-                        <span className="text-slate-600">
+                        <span className="text-slate-600 dark:text-slate-300">
                           {translateProdi(applicant.student.prodi, lang)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-mono text-xs tabular-nums font-semibold text-amber-700">
+                        <span className="font-mono text-xs tabular-nums font-semibold text-amber-700 dark:text-amber-400">
                           {t.adminVerification.filesWaiting(items.length)}
                         </span>
                         {items.length > 1 && (
@@ -493,27 +526,27 @@ export function AdminVerificationTab({
                       </div>
                     </div>
 
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
                       {items.map((doc) => (
                         <div
                           key={`${applicant.id}-${doc.id}`}
                           className="px-6 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs"
                         >
                           <div className="min-w-0 space-y-1">
-                            <div className="font-semibold text-slate-900">
+                            <div className="font-semibold text-slate-900 dark:text-white">
                               {translateDocumentField(doc.id, 'name', doc.name, lang)}
                             </div>
-                            <div className="text-slate-700 flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono text-blue-700">
+                            <div className="text-slate-700 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono text-blue-700 dark:text-blue-400">
                                 {doc.fileName}
                               </span>
                               {doc.fileSize && (
-                                <span className="text-slate-500 tabular-nums">
+                                <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                                   ({doc.fileSize})
                                 </span>
                               )}
                               {doc.uploadedAt && (
-                                <span className="text-slate-400">
+                                <span className="text-slate-400 dark:text-slate-500">
                                   · {t.adminVerification.uploadedPrefix} {doc.uploadedAt}
                                 </span>
                               )}
@@ -524,7 +557,7 @@ export function AdminVerificationTab({
                             <button
                               type="button"
                               onClick={() => onPreviewDoc(doc, applicant.student.fullName)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap"
                             >
                               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{t.common.preview}</span>
@@ -532,7 +565,7 @@ export function AdminVerificationTab({
                             <button
                               type="button"
                               onClick={() => onRejectDoc(applicant.id, doc.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 font-semibold whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 font-semibold whitespace-nowrap"
                             >
                               <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{t.adminVerification.rejectBtn}</span>
@@ -554,26 +587,31 @@ export function AdminVerificationTab({
               )}
             </div>
           )}
-        </section>
+        </MotionSection>
       )}
 
       {/* 02. Pending Payment Verification Queue */}
       {(focusFilter === 'all' || focusFilter === 'payments') && (
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <MotionSection
+          index={2}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
-                {t.adminVerification.sec2Title(pendingBills.length)}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <WordRevealHeading
+                as="h3"
+                text={t.adminVerification.sec2Title(pendingBills.length)}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.adminVerification.sec2Sub}
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {pendingBills.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 {t.adminVerification.emptyBillsMsg}
               </div>
             ) : (
@@ -584,20 +622,20 @@ export function AdminVerificationTab({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-slate-900 text-sm">
+                      <span className="font-bold text-slate-900 dark:text-white text-sm">
                         {applicant.student.fullName}
                       </span>
-                      <span className="font-mono text-slate-500 tabular-nums">
+                      <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                         ({applicant.registrationNumber})
                       </span>
-                      <span aria-hidden="true" className="text-slate-300">
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                         ·
                       </span>
-                      <span className="font-mono font-bold text-slate-900 tabular-nums">
+                      <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                         {formatRupiah(bill.amount)}
                       </span>
                     </div>
-                    <div className="text-slate-700">
+                    <div className="text-slate-700 dark:text-slate-300">
                       <strong>
                         {translateFinanceField(bill.id, 'title', bill.title, lang)}
                       </strong>{' '}
@@ -612,7 +650,7 @@ export function AdminVerificationTab({
                       <button
                         type="button"
                         onClick={() => onPreviewPayment(bill, applicant.student.fullName)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
                       >
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t.adminVerification.proofBtn}</span>
@@ -621,7 +659,7 @@ export function AdminVerificationTab({
                     <button
                       type="button"
                       onClick={() => onRejectFinanceBill(applicant.id, bill.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 font-semibold"
                     >
                       <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{t.adminVerification.rejectBtn}</span>
@@ -639,29 +677,34 @@ export function AdminVerificationTab({
               ))
             )}
           </div>
-        </section>
+        </MotionSection>
       )}
 
       {/* 03. File Selection Decision (Test Eligibility) */}
       {(focusFilter === 'all' || focusFilter === 'docs') && (
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <MotionSection
+          index={3}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-teal-600" aria-hidden="true" />
-                <h3 className="font-display text-base font-bold text-slate-900">
-                  {t.adminVerification.sec3Title(waitingFileSelectionCount)}
-                </h3>
+                <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                <WordRevealHeading
+                  as="h3"
+                  text={t.adminVerification.sec3Title(waitingFileSelectionCount)}
+                  className="font-display text-base font-bold text-slate-900 dark:text-white"
+                />
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t.adminVerification.sec3Sub}
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {fileSelectionCandidates.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 {t.adminVerification.emptyFileSelMsg}
               </div>
             ) : (
@@ -677,10 +720,10 @@ export function AdminVerificationTab({
                   >
                     <div className="min-w-0 space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">
+                        <span className="font-bold text-slate-900 dark:text-white text-sm">
                           {applicant.student.fullName}
                         </span>
-                        <span className="font-mono text-slate-500 tabular-nums">
+                        <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                           ({applicant.registrationNumber})
                         </span>
                         <StatusLabel
@@ -694,13 +737,13 @@ export function AdminVerificationTab({
                           label={getFileSelectionLabel(status, lang)}
                         />
                       </div>
-                      <div className="text-slate-600 flex flex-wrap items-center gap-2">
+                      <div className="text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2">
                         <span>
                           {applicant.student.prodi
                             ? translateProdi(applicant.student.prodi, lang)
                             : '-'}
                         </span>
-                        <span aria-hidden="true" className="text-slate-300">
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                           ·
                         </span>
                         <span className="font-mono tabular-nums">
@@ -713,7 +756,7 @@ export function AdminVerificationTab({
                           )}
                         </span>
                         {applicant.fileSelectionUpdatedAt && (
-                          <span className="text-slate-400">
+                          <span className="text-slate-400 dark:text-slate-500">
                             · {t.adminVerification.updatedPrefix}{' '}
                             {applicant.fileSelectionUpdatedAt}
                           </span>
@@ -729,7 +772,7 @@ export function AdminVerificationTab({
                           }))
                         }
                         placeholder={t.adminVerification.notePlaceholder}
-                        className="w-full max-w-xl px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                        className="w-full max-w-xl px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                       />
                     </div>
 
@@ -760,7 +803,7 @@ export function AdminVerificationTab({
                           )
                         }
                         disabled={status === 'tidak_lulus_berkas'}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 disabled:opacity-45 text-red-700 font-semibold whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-45 text-red-700 dark:text-red-400 font-semibold whitespace-nowrap"
                       >
                         <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t.adminVerification.failFileBtn}</span>
@@ -776,7 +819,7 @@ export function AdminVerificationTab({
                               noteVal.trim() || undefined
                             )
                           }
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t.common.reset}</span>
@@ -788,7 +831,7 @@ export function AdminVerificationTab({
               })
             )}
           </div>
-        </section>
+        </MotionSection>
       )}
     </div>
   );

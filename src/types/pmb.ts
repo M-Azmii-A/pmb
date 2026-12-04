@@ -15,6 +15,7 @@ export type AdminTabId =
   | 'home'
   | 'applicants'
   | 'verification'
+  | 'graduation'
   | 'announcements'
   | 'master'
   | 'settings';
@@ -28,7 +29,72 @@ export type FileSelectionStatus =
   | 'lulus_berkas'
   | 'tidak_lulus_berkas';
 
+export type OfflineCbtStatus = 'belum_tes' | 'lulus_tes' | 'tidak_lulus_tes';
+
 export type GraduationStatus = 'dalam_proses' | 'lulus' | 'tidak_lulus';
+
+export interface NotificationLogItem {
+  id: string;
+  sentAt: string;
+  applicantId: string;
+  recipientName: string;
+  recipientEmail: string;
+  registrationNumber: string;
+  reason: string;
+  subject: string;
+  deliveryMode: 'smtp' | 'recorded';
+}
+
+export type StudentActivityEventType =
+  | 'document_verified'
+  | 'document_uploaded'
+  | 'document_rejected'
+  | 'payment_received'
+  | 'payment_uploaded'
+  | 'payment_rejected'
+  | 'file_selection_passed'
+  | 'file_selection_failed'
+  | 'file_selection_reset'
+  | 'cbt_passed'
+  | 'cbt_failed'
+  | 'graduation_passed'
+  | 'graduation_failed'
+  | 'email_nudge'
+  | 'profile_updated'
+  | 'registration';
+
+export interface StudentActivityLogItem {
+  id: string;
+  applicantId: string;
+  type: StudentActivityEventType;
+  timestamp: string;
+  occurredAtIso?: string;
+  entityId?: string;
+  entityName?: string;
+  amount?: number;
+  detail?: string;
+  deliveryMode?: 'smtp' | 'recorded';
+}
+
+export interface AdminSmtpSettingsView {
+  source: 'admin' | 'env' | 'none';
+  configured: boolean;
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  from: string;
+  hasPassword: boolean;
+}
+
+export interface AdminSmtpUpdatePayload {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass?: string;
+  from?: string;
+}
 
 export interface StudentData {
   fullName: string;
@@ -123,8 +189,12 @@ export interface ApplicantRecord {
   fileSelectionStatus: FileSelectionStatus;
   fileSelectionNote?: string;
   fileSelectionUpdatedAt?: string;
+  offlineCbtStatus?: OfflineCbtStatus;
+  offlineCbtNote?: string;
+  offlineCbtUpdatedAt?: string;
   graduationStatus: GraduationStatus;
   adminNote?: string;
+  lastNudgeSentAt?: string;
   emailVerified?: boolean;
   photoFileId?: string;
   photoUrl?: string;
@@ -137,6 +207,9 @@ export interface AnnouncementItem {
   category?: string;
   title: string;
   description: string;
+  pdfFileId?: string;
+  pdfFileName?: string;
+  pdfFileSize?: string;
 }
 
 export interface SiteConfig {
@@ -152,6 +225,13 @@ export interface SiteConfig {
   loginDescription: string;
   heroTagline: string;
   heroQuote: string;
+  logoFileId?: string;
+  loginFlowTitle?: string;
+  loginFlowSteps?: string[];
+  loginScheduleTitle?: string;
+  loginDeadlineLabel?: string;
+  loginExamLabel?: string;
+  loginAnnouncementLabel?: string;
   prodiOptions: string[];
   trackOptions: string[];
   paymentMethods: string[];

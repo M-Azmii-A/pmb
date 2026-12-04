@@ -20,6 +20,7 @@ import {
   FileSelectionStatus,
   FinanceItem,
   GraduationStatus,
+  OfflineCbtStatus,
   PaymentStatus,
   SiteConfig,
   StudentData,
@@ -30,7 +31,9 @@ import {
   formatTimestampNow,
   getFileSelectionLabel,
   getGraduationLabel,
+  getOfflineCbtLabel,
 } from '../../utils/metrics';
+import { fetchPublicFileDataUrl } from '../../utils/api';
 import { useModalA11y } from '../../utils/useModalA11y';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
@@ -59,6 +62,11 @@ interface AdminApplicantEditorModalProps {
     status: FileSelectionStatus,
     fileSelectionNote?: string
   ) => void;
+  onSetOfflineCbt?: (
+    applicantId: string,
+    status: OfflineCbtStatus,
+    offlineCbtNote?: string
+  ) => void;
   onSetGraduationStatus: (
     applicantId: string,
     status: GraduationStatus,
@@ -77,6 +85,7 @@ export function AdminApplicantEditorModal({
   onVerifyAllDocs,
   onVerifyFinanceBill,
   onSetFileSelection,
+  onSetOfflineCbt,
   onSetGraduationStatus,
   onPreviewDoc,
   onPreviewPayment,
@@ -160,10 +169,11 @@ export function AdminApplicantEditorModal({
   };
 
   const handleDownloadPdf = async () => {
-    const { downloadAdminSingleApplicantPdf } = await import(
-      '../../utils/pdfExport'
-    );
-    downloadAdminSingleApplicantPdf(draft, siteConfig, lang);
+    const [{ downloadAdminSingleApplicantPdf }, logoDataUrl] = await Promise.all([
+      import('../../utils/pdfExport'),
+      fetchPublicFileDataUrl(siteConfig.logoFileId),
+    ]);
+    downloadAdminSingleApplicantPdf(draft, siteConfig, lang, logoDataUrl);
   };
 
   const isDirty =
@@ -172,6 +182,7 @@ export function AdminApplicantEditorModal({
 
   return (
     <div
+      data-lenis-prevent
       className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
@@ -181,20 +192,20 @@ export function AdminApplicantEditorModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="bg-white border border-slate-200 rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden focus:outline-none"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
             <h3
               id="inspector-title"
-              className="font-display text-base font-bold text-slate-900 truncate"
+              className="font-display text-base font-bold text-slate-900 dark:text-white truncate"
             >
               {t.adminEditorModal.titlePrefix}:{' '}
               {draft.student.fullName || t.adminEditorModal.noNameFallback}
             </h3>
-            <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
               {draft.registrationNumber} ·{' '}
               {draft.student.prodi
                 ? translateProdi(draft.student.prodi, lang)
@@ -208,7 +219,7 @@ export function AdminApplicantEditorModal({
             <button
               type="button"
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
             >
               <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.common.downloadPdf}</span>
@@ -216,7 +227,7 @@ export function AdminApplicantEditorModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               aria-label={t.adminEditorModal.closeAria}
             >
               <X className="w-4 h-4" />
@@ -225,7 +236,7 @@ export function AdminApplicantEditorModal({
         </div>
 
         {/* Sub-tab Navigation */}
-        <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="inline-flex flex-wrap items-center gap-1" role="tablist">
             {(
               [
@@ -255,8 +266,8 @@ export function AdminApplicantEditorModal({
                 onClick={() => setSubTab(tab.id)}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                   subTab === tab.id
-                    ? 'bg-white text-slate-900 border border-slate-200'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-600'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -265,18 +276,18 @@ export function AdminApplicantEditorModal({
           </div>
 
           {isDirty && (
-            <span className="text-xs font-medium text-amber-700">
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
               {t.adminEditorModal.dirtyNotice}
             </span>
           )}
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+        <div data-lenis-prevent className="p-6 overflow-y-auto space-y-5 flex-1">
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"
+              className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300"
             >
               {errorMsg}
             </div>
@@ -285,9 +296,9 @@ export function AdminApplicantEditorModal({
           {subTab === 'biodata' && (
             <div className="space-y-6">
               {/* Account Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {t.adminEditorModal.regNumber}
                   </label>
                   <input
@@ -299,15 +310,15 @@ export function AdminApplicantEditorModal({
                         registrationNumber: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       {t.adminEditorModal.resetStudentPassword}
                     </label>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
                       {applicant.hasPassword
                         ? t.adminEditorModal.passwordActive
                         : t.adminEditorModal.passwordUnset}
@@ -319,12 +330,12 @@ export function AdminApplicantEditorModal({
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={t.adminEditorModal.passwordPlaceholder}
-                      className="w-full pl-3 pr-8 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full pl-3 pr-8 py-1.5 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword((v) => !v)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                       aria-label={
                         showNewPassword
                           ? t.adminEditorModal.hidePassAria
@@ -340,7 +351,7 @@ export function AdminApplicantEditorModal({
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {t.adminEditorModal.registeredAt}
                   </label>
                   <input
@@ -349,7 +360,7 @@ export function AdminApplicantEditorModal({
                     onChange={(e) =>
                       setDraft((p) => ({ ...p, registeredAt: e.target.value }))
                     }
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -357,73 +368,73 @@ export function AdminApplicantEditorModal({
               {/* All 18 StudentData fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.fullName}
                   </label>
                   <input
                     type="text"
                     value={draft.student.fullName}
                     onChange={(e) => updateStudentField('fullName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.nik}
                   </label>
                   <input
                     type="text"
                     value={draft.student.nik}
                     onChange={(e) => updateStudentField('nik', e.target.value)}
-                    className="w-full px-3 py-2 font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.nisn}
                   </label>
                   <input
                     type="text"
                     value={draft.student.nisn}
                     onChange={(e) => updateStudentField('nisn', e.target.value)}
-                    className="w-full px-3 py-2 font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.birthPlace}
                   </label>
                   <input
                     type="text"
                     value={draft.student.birthPlace}
                     onChange={(e) => updateStudentField('birthPlace', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.birthDate}
                   </label>
                   <input
                     type="date"
                     value={draft.student.birthDate}
                     onChange={(e) => updateStudentField('birthDate', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.gender}
                   </label>
                   <select
                     value={draft.student.gender}
                     onChange={(e) => updateStudentField('gender', e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     <option value="">{t.adminEditorModal.selectPlaceholder}</option>
                     <option value="Laki-laki">
@@ -436,13 +447,13 @@ export function AdminApplicantEditorModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.religion}
                   </label>
                   <select
                     value={draft.student.religion}
                     onChange={(e) => updateStudentField('religion', e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     <option value="">{t.adminEditorModal.selectPlaceholder}</option>
                     {[
@@ -461,85 +472,85 @@ export function AdminApplicantEditorModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.email}
                   </label>
                   <input
                     type="email"
                     value={draft.student.email}
                     onChange={(e) => updateStudentField('email', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.phone}
                   </label>
                   <input
                     type="tel"
                     value={draft.student.phone}
                     onChange={(e) => updateStudentField('phone', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.city}
                   </label>
                   <input
                     type="text"
                     value={draft.student.city}
                     onChange={(e) => updateStudentField('city', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="sm:col-span-2 space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.address}
                   </label>
                   <input
                     type="text"
                     value={draft.student.address}
                     onChange={(e) => updateStudentField('address', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.schoolName}
                   </label>
                   <input
                     type="text"
                     value={draft.student.schoolName}
                     onChange={(e) => updateStudentField('schoolName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.gradYear}
                   </label>
                   <input
                     type="text"
                     value={draft.student.gradYear}
                     onChange={(e) => updateStudentField('gradYear', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.track}
                   </label>
                   <select
                     value={draft.student.track}
                     onChange={(e) => updateStudentField('track', e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     {siteConfig.trackOptions.map((tr) => (
                       <option key={tr} value={tr}>
@@ -556,13 +567,13 @@ export function AdminApplicantEditorModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.prodi}
                   </label>
                   <select
                     value={draft.student.prodi}
                     onChange={(e) => updateStudentField('prodi', e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     <option value="">
                       {t.adminEditorModal.prodiUnselectedOption}
@@ -582,38 +593,38 @@ export function AdminApplicantEditorModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.parentName}
                   </label>
                   <input
                     type="text"
                     value={draft.student.parentName}
                     onChange={(e) => updateStudentField('parentName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.parentJob}
                   </label>
                   <input
                     type="text"
                     value={draft.student.parentJob}
                     onChange={(e) => updateStudentField('parentJob', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     {t.dataDiri.fields.parentPhone}
                   </label>
                   <input
                     type="tel"
                     value={draft.student.parentPhone}
                     onChange={(e) => updateStudentField('parentPhone', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -623,7 +634,7 @@ export function AdminApplicantEditorModal({
           {subTab === 'dokumen' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs text-slate-600">
+                <div className="text-xs text-slate-600 dark:text-slate-300">
                   {t.adminEditorModal.docsIntro}
                 </div>
                 <div className="flex items-center gap-2">
@@ -642,7 +653,7 @@ export function AdminApplicantEditorModal({
                   <button
                     type="button"
                     onClick={() => setNewDocOpen((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t.adminEditorModal.addCustomDocBtn}</span>
@@ -651,15 +662,15 @@ export function AdminApplicantEditorModal({
               </div>
 
               {newDocOpen && (
-                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3 text-xs">
+                <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center gap-3 text-xs">
                   <input
                     type="text"
                     value={newDocName}
                     onChange={(e) => setNewDocName(e.target.value)}
                     placeholder={t.adminEditorModal.customDocPlaceholder}
-                    className="flex-1 w-full px-3 py-2 bg-white border border-slate-200 rounded-lg"
+                    className="flex-1 w-full px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
                   />
-                  <label className="inline-flex items-center gap-1.5 text-slate-700 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 shrink-0">
                     <input
                       type="checkbox"
                       checked={newDocReq}
@@ -695,7 +706,7 @@ export function AdminApplicantEditorModal({
                 </div>
               )}
 
-              <div className="border border-slate-200 rounded-lg divide-y divide-slate-200">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-200 dark:divide-slate-800">
                 {draft.documents.map((doc) => (
                   <div
                     key={doc.id}
@@ -708,7 +719,7 @@ export function AdminApplicantEditorModal({
                         onChange={(e) =>
                           updateDocItem(doc.id, { name: e.target.value })
                         }
-                        className="px-2.5 py-1.5 font-semibold text-slate-900 border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+                        className="px-2.5 py-1.5 font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:border-blue-600"
                         aria-label={t.adminEditorModal.docNameAria}
                       />
                       <input
@@ -718,13 +729,13 @@ export function AdminApplicantEditorModal({
                           updateDocItem(doc.id, { fileName: e.target.value })
                         }
                         placeholder={t.adminEditorModal.docFileNamePlaceholder}
-                        className="px-2.5 py-1.5 font-mono text-slate-700 border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+                        className="px-2.5 py-1.5 font-mono bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:border-blue-600"
                         aria-label={t.adminEditorModal.docFileNameAria}
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <label className="inline-flex items-center gap-1 text-slate-600 mr-1">
+                      <label className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 mr-1">
                         <input
                           type="checkbox"
                           checked={doc.required}
@@ -744,7 +755,7 @@ export function AdminApplicantEditorModal({
                               draft.student.fullName || t.adminEditorModal.noNameFallback
                             )
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
                         >
                           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t.adminEditorModal.viewBtn}</span>
@@ -768,7 +779,7 @@ export function AdminApplicantEditorModal({
                               nextStatus === 'verified' ? nowStr : undefined,
                           });
                         }}
-                        className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-medium text-slate-800"
+                        className="px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md font-medium text-slate-800 dark:text-slate-100"
                       >
                         <option value="unuploaded">
                           {t.statusLabels.docUnuploaded}
@@ -796,7 +807,7 @@ export function AdminApplicantEditorModal({
                               documents: p.documents.filter((d) => d.id !== doc.id),
                             }))
                           }
-                          className="p-1.5 rounded-md border border-slate-200 text-slate-400 hover:text-red-600"
+                          className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                           aria-label={`${t.common.delete} ${doc.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -812,13 +823,13 @@ export function AdminApplicantEditorModal({
           {subTab === 'keuangan' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs text-slate-600">
+                <div className="text-xs text-slate-600 dark:text-slate-300">
                   {t.adminEditorModal.financeIntro}
                 </div>
                 <button
                   type="button"
                   onClick={() => setNewBillOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t.adminEditorModal.addCustomBillBtn}</span>
@@ -826,13 +837,13 @@ export function AdminApplicantEditorModal({
               </div>
 
               {newBillOpen && (
-                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-center">
+                <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-center">
                   <input
                     type="text"
                     value={newBillTitle}
                     onChange={(e) => setNewBillTitle(e.target.value)}
                     placeholder={t.adminEditorModal.billTitlePlaceholder}
-                    className="sm:col-span-2 px-3 py-2 bg-white border border-slate-200 rounded-lg"
+                    className="sm:col-span-2 px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
                   />
                   <input
                     type="number"
@@ -840,10 +851,10 @@ export function AdminApplicantEditorModal({
                     value={newBillAmount}
                     onChange={(e) => setNewBillAmount(e.target.value)}
                     placeholder={t.adminEditorModal.billAmountPlaceholder}
-                    className="px-3 py-2 font-mono bg-white border border-slate-200 rounded-lg"
+                    className="px-3 py-2 font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-1.5">
+                    <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={newBillReq}
@@ -883,12 +894,12 @@ export function AdminApplicantEditorModal({
                 </div>
               )}
 
-              <div className="border border-slate-200 rounded-lg divide-y divide-slate-200">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-200 dark:divide-slate-800">
                 {draft.finances.map((bill) => (
                   <div key={bill.id} className="p-4 space-y-3 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div className="sm:col-span-2 space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billTitleLabel}
                         </label>
                         <input
@@ -897,12 +908,12 @@ export function AdminApplicantEditorModal({
                           onChange={(e) =>
                             updateFinanceItem(bill.id, { title: e.target.value })
                           }
-                          className="w-full px-2.5 py-1.5 font-semibold text-slate-900 border border-slate-200 rounded-md"
+                          className="w-full px-2.5 py-1.5 font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billAmountLabel}
                         </label>
                         <input
@@ -914,12 +925,12 @@ export function AdminApplicantEditorModal({
                               amount: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full px-2.5 py-1.5 font-mono tabular-nums border border-slate-200 rounded-md"
+                          className="w-full px-2.5 py-1.5 font-mono tabular-nums bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billStatusLabel}
                         </label>
                         <select
@@ -937,7 +948,7 @@ export function AdminApplicantEditorModal({
                                 nextStatus === 'paid' ? nowStr : undefined,
                             });
                           }}
-                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-medium"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md font-medium"
                         >
                           <option value="unpaid">{t.statusLabels.billUnpaid}</option>
                           <option value="pending">{t.statusLabels.billPending}</option>
@@ -948,7 +959,7 @@ export function AdminApplicantEditorModal({
 
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billVaLabel}
                         </label>
                         <input
@@ -959,12 +970,12 @@ export function AdminApplicantEditorModal({
                               virtualAccount: e.target.value,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 font-mono border border-slate-200 rounded-md"
+                          className="w-full px-2.5 py-1.5 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billMethodLabel}
                         </label>
                         <select
@@ -974,7 +985,7 @@ export function AdminApplicantEditorModal({
                               paymentMethod: e.target.value || undefined,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md"
                         >
                           <option value="">
                             {t.adminEditorModal.billMethodPlaceholder}
@@ -999,7 +1010,7 @@ export function AdminApplicantEditorModal({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billSenderAccLabel}
                         </label>
                         <input
@@ -1011,12 +1022,12 @@ export function AdminApplicantEditorModal({
                             })
                           }
                           placeholder={t.adminEditorModal.billSenderAccPlaceholder}
-                          className="w-full px-2.5 py-1.5 font-mono border border-slate-200 rounded-md"
+                          className="w-full px-2.5 py-1.5 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-500">
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400">
                           {t.adminEditorModal.billSenderNameLabel}
                         </label>
                         <input
@@ -1028,13 +1039,13 @@ export function AdminApplicantEditorModal({
                             })
                           }
                           placeholder={t.adminEditorModal.billSenderNamePlaceholder}
-                          className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md"
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <label className="inline-flex items-center gap-1.5 text-slate-700">
+                      <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={bill.requiredForCard}
@@ -1058,7 +1069,7 @@ export function AdminApplicantEditorModal({
                                   t.adminEditorModal.noNameFallback
                               )
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
                           >
                             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{t.adminEditorModal.viewProofBtn}</span>
@@ -1082,7 +1093,7 @@ export function AdminApplicantEditorModal({
                                 finances: p.finances.filter((f) => f.id !== bill.id),
                               }))
                             }
-                            className="p-1.5 rounded-md border border-slate-200 text-slate-400 hover:text-red-600"
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                             aria-label={`${t.common.delete} ${bill.title}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1099,13 +1110,13 @@ export function AdminApplicantEditorModal({
           {subTab === 'kelulusan' && (
             <div className="space-y-6">
               {/* Stage 1: Document Screening Decision */}
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-slate-900">
+                    <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                       {t.adminEditorModal.stage1Title}
                     </h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       {t.adminEditorModal.stage1Desc}
                     </p>
                   </div>
@@ -1123,7 +1134,7 @@ export function AdminApplicantEditorModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div className="space-y-1">
-                    <label className="block font-semibold text-slate-700">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200">
                       {t.adminEditorModal.stage1StatusLabel}
                     </label>
                     <select
@@ -1135,7 +1146,7 @@ export function AdminApplicantEditorModal({
                           fileSelectionUpdatedAt: formatTimestampNow(),
                         }))
                       }
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg font-medium focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                     >
                       <option value="dalam_proses">
                         {getFileSelectionLabel('dalam_proses', lang)}
@@ -1150,7 +1161,7 @@ export function AdminApplicantEditorModal({
                   </div>
 
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block font-semibold text-slate-700">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200">
                       {t.adminEditorModal.stage1NoteLabel}
                     </label>
                     <textarea
@@ -1163,12 +1174,12 @@ export function AdminApplicantEditorModal({
                         }))
                       }
                       placeholder={t.adminEditorModal.stage1NotePlaceholder}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() =>
@@ -1208,7 +1219,7 @@ export function AdminApplicantEditorModal({
                         draft.fileSelectionNote
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
                   >
                     <Clock3 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t.adminEditorModal.stage1ResetBtn}</span>
@@ -1216,14 +1227,134 @@ export function AdminApplicantEditorModal({
                 </div>
               </div>
 
+              {/* Offline CBT Outcome */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {t.adminEditorModal.cbtSectionTitle}
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {t.adminEditorModal.cbtSectionDesc}
+                    </p>
+                  </div>
+                  <StatusLabel
+                    kind={
+                      draft.offlineCbtStatus === 'lulus_tes'
+                        ? 'success'
+                        : draft.offlineCbtStatus === 'tidak_lulus_tes'
+                          ? 'danger'
+                          : 'warning'
+                    }
+                    label={getOfflineCbtLabel(draft.offlineCbtStatus, lang)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <div className="space-y-1">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200">
+                      {t.adminEditorModal.cbtStatusLabel}
+                    </label>
+                    <select
+                      value={draft.offlineCbtStatus ?? 'belum_tes'}
+                      onChange={(e) =>
+                        setDraft((p) => ({
+                          ...p,
+                          offlineCbtStatus: e.target.value as OfflineCbtStatus,
+                          offlineCbtUpdatedAt: formatTimestampNow(),
+                        }))
+                      }
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                    >
+                      <option value="belum_tes">
+                        {getOfflineCbtLabel('belum_tes', lang)}
+                      </option>
+                      <option value="lulus_tes">
+                        {getOfflineCbtLabel('lulus_tes', lang)}
+                      </option>
+                      <option value="tidak_lulus_tes">
+                        {getOfflineCbtLabel('tidak_lulus_tes', lang)}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200">
+                      {t.adminEditorModal.cbtNoteLabel}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draft.offlineCbtNote ?? ''}
+                      onChange={(e) =>
+                        setDraft((p) => ({
+                          ...p,
+                          offlineCbtNote: e.target.value,
+                        }))
+                      }
+                      placeholder={t.adminEditorModal.cbtNotePlaceholder}
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+                </div>
+
+                {onSetOfflineCbt && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSetOfflineCbt(
+                          applicant.id,
+                          'lulus_tes',
+                          draft.offlineCbtNote
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.adminEditorModal.cbtPassBtn}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSetOfflineCbt(
+                          applicant.id,
+                          'tidak_lulus_tes',
+                          draft.offlineCbtNote
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+                    >
+                      <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.adminEditorModal.cbtFailBtn}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSetOfflineCbt(
+                          applicant.id,
+                          'belum_tes',
+                          draft.offlineCbtNote
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
+                    >
+                      <Clock3 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.adminEditorModal.cbtResetBtn}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Stage 2: Final Admission Decision */}
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-slate-900">
+                    <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                       {t.adminEditorModal.stage2Title}
                     </h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       {t.adminEditorModal.stage2Desc}
                     </p>
                   </div>
@@ -1240,14 +1371,14 @@ export function AdminApplicantEditorModal({
                 </div>
 
                 {(draft.fileSelectionStatus ?? 'dalam_proses') !== 'lulus_berkas' && (
-                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200">
                     {t.adminEditorModal.stage2LockedWarn}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div className="space-y-1">
-                    <label className="block font-semibold text-slate-700">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200">
                       {t.adminEditorModal.gradStatusLabel}
                     </label>
                     <select
@@ -1258,7 +1389,7 @@ export function AdminApplicantEditorModal({
                           graduationStatus: e.target.value as GraduationStatus,
                         }))
                       }
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg font-medium focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                     >
                       <option value="dalam_proses">
                         {getGraduationLabel('dalam_proses', lang)}
@@ -1273,7 +1404,7 @@ export function AdminApplicantEditorModal({
                   </div>
 
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block font-semibold text-slate-700">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200">
                       {t.adminEditorModal.adminNoteLabel}
                     </label>
                     <textarea
@@ -1283,12 +1414,12 @@ export function AdminApplicantEditorModal({
                         setDraft((p) => ({ ...p, adminNote: e.target.value }))
                       }
                       placeholder={t.adminEditorModal.adminNotePlaceholder}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200">
+                <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     disabled={(draft.fileSelectionStatus ?? 'dalam_proses') !== 'lulus_berkas'}
@@ -1329,7 +1460,7 @@ export function AdminApplicantEditorModal({
                         draft.adminNote
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
                   >
                     <Clock3 className="w-4 h-4" aria-hidden="true" />
                     <span>{t.adminEditorModal.gradResetBtn}</span>
@@ -1341,10 +1472,10 @@ export function AdminApplicantEditorModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 shrink-0">
-          <div className="text-xs text-slate-500">
+        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-4 shrink-0">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {t.adminEditorModal.footerTotalReq}{' '}
-            <strong className="font-mono text-slate-900 tabular-nums">
+            <strong className="font-mono text-slate-900 dark:text-white tabular-nums">
               {formatRupiah(metrics.totalRequiredAmount)}
             </strong>
           </div>
@@ -1353,7 +1484,7 @@ export function AdminApplicantEditorModal({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
             >
               {t.common.close}
             </button>
